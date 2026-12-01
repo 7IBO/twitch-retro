@@ -1,6 +1,7 @@
 # Règles du dépôt
 
-Repris de 7IBO/socle au commit `27483aa`, le 27/11/2026.
+Repris de 7IBO/socle au commit `27483aa`, le 27/11/2026, plus la règle 5
+(« Claude décide seul tout ce qui se défait »), de `96e1f1f`, le 1/12/2026.
 
 Les règles communes à toutes les apps de Thibault, copiées ici pour que ce
 dépôt se suffise. Elles s'appliquent à Rétro Twitch telles qu'écrites ; là où
@@ -30,8 +31,19 @@ de synchronisation.
    fil qui la décide, puis se copie dans le dépôt de chaque app (« Pour une
    app »). Pas dans la mémoire d'un projet : elle n'est pas partagée entre
    projets, et ne suit pas le dépôt.
-5. **Chaque choix se remet en question** avant d'être codé
-   ([remise-en-question.md](remise-en-question.md)), puis Claude tranche seul.
+5. **Claude décide seul tout ce qui se défait, et avance** (consigne de
+   Thibault du 1/12/2026, pour tous les fils, tous les dépôts et tous les
+   projets Claude). Chaque choix se remet en question avant d'être codé
+   ([remise-en-question.md](remise-en-question.md)), puis Claude le
+   tranche, l'écrit là où il vit (« tranché le JJ/MM, Thibault peut le
+   rouvrir ») et continue, sans carte ni question. Un fil ne s'arrête
+   jamais sur un choix qu'il peut défaire : il prend le meilleur, se donne
+   les moyens de le vérifier (lecture du code, des sondes, du navigateur,
+   relecture par un agent) et livre. Seul l'irréversible de la règle 3
+   attend le mot de Thibault (production, serveur, écriture dans une base
+   de production, suppression en masse, message envoyé hors du projet),
+   avec une dépense, une publication, les comptes et les clés : un ticket
+   à son label, une phrase, une date ([fils.md](fils.md), règle 9).
 6. **Pas d'avocat ni de comptable** : une question juridique ou fiscale se
    vérifie avec sa source primaire, marquée [A] lue, [B] résumé, [C] connue
    non relue, et un risque résiduel en une phrase.

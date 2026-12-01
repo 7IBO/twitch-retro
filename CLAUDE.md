@@ -27,6 +27,17 @@ the repository is in English.
    views, an email and a phone number. They are never read, shown or sent
    (see "Privacy" below). A change that reads a new file or column says so in
    its PR and in `README.md`.
+5. **Claude decides alone whatever can be undone, and moves on** (Thibault's
+   instruction of 1/12/2026, for every thread, repository and Claude
+   project). Each choice is questioned before it is coded, then Claude
+   settles it, writes it where it lives ("settled on DD/MM, Thibault can
+   reopen it") and carries on, with no decision card and no question. A
+   thread never stops on a choice it can undo: it takes the best option,
+   checks it (code, probes, browser, a review agent) and delivers. Only the
+   irreversible waits for Thibault's written word: production (here, any
+   push to `main`, which deploys), deleting data in bulk, anything sent
+   outside the project, a spending, a publication, accounts and keys. That
+   wait is a Linear ticket with his label, one sentence and a date.
 
 ## Stack and commands
 
