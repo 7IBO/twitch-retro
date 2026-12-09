@@ -29,6 +29,19 @@ export type Route =
  * Back to the top once the new page is in the DOM (it starts transparent and fades in),
  * so the old page never visibly jumps to its top before being replaced.
  */
+/**
+ * Posts to /api/enrich. The API answers 429 past a per-visitor limit; then
+ * this waits the time it gives (10 s at most) and tries once more.
+ */
+async function postEnrich(body: unknown): Promise<Response> {
+  const send = () => fetch('/api/enrich', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await send();
+  if (r.status !== 429) return r;
+  const wait = Math.min(10, Number(r.headers.get('retry-after')) || 5);
+  await new Promise((done) => setTimeout(done, wait * 1000));
+  return send();
+}
+
 function toTop() {
   void tick().then(() => scrollTo({ top: 0, behavior: 'instant' }));
 }
@@ -353,21 +366,13 @@ class AppState {
     this.enrichState = 'loading';
     try {
       // The demo's VOD ids are invented and could be someone's real video: they never go out.
-      const r = await fetch('/api/enrich', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channels: [...ids], games, emoteChannels, vods: this.demo ? [] : d.watchedVods.slice(0, 1000).map((v) => v.id), badges: true, badgeChannels }),
-      });
+      const r = await postEnrich({ channels: [...ids], games, emoteChannels, vods: this.demo ? [] : d.watchedVods.slice(0, 1000).map((v) => v.id), badges: true, badgeChannels });
       if (!r.ok) throw new Error(String(r.status));
       if (this.data !== d) return;
       this.enrich = await r.json();
       this.enrichState = 'done';
       for (let i = 30; i < emoteIds.length; i += 30) {
-        const rr = await fetch('/api/enrich', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ emoteChannels: emoteIds.slice(i, i + 30) }),
-        });
+        const rr = await postEnrich({ emoteChannels: emoteIds.slice(i, i + 30) });
         if (!rr.ok || this.data !== d || !this.enrich) return;
         const more = (await rr.json()) as EnrichResponse;
         this.enrich = { ...this.enrich, emotes: { ...this.enrich.emotes, channels: { ...this.enrich.emotes.channels, ...more.emotes.channels } } };
@@ -400,16 +405,17 @@ class AppState {
     games.forEach((x) => this.wantedGames.delete(x));
     if (!channels.length && !games.length) return;
     try {
-      const r = await fetch('/api/enrich', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channels, games }),
-      });
-      if (!r.ok || !this.enrich) return;
+      const r = await postEnrich({ channels, games });
+      if (!r.ok || !this.enrich) throw new Error(String(r.status));
       const more = (await r.json()) as EnrichResponse;
       this.enrich = { ...this.enrich, missing: [...(this.enrich.missing ?? []), ...(more.missing ?? [])], users: { ...this.enrich.users, ...more.users }, games: { ...this.enrich.games, ...more.games } };
+      // What the server skipped (its budget, a failed call) may be asked again by the next page.
+      channels.filter((x) => !more.users[x] && !more.missing?.includes(x)).forEach((x) => this.asked.delete('user' + x));
+      games.filter((x) => !(x.toLowerCase() in more.games)).forEach((x) => this.asked.delete('game' + x));
     } catch {
-      /* images stay as initials */
+      // Images stay as initials for now; the next page may ask again.
+      channels.forEach((x) => this.asked.delete('user' + x));
+      games.forEach((x) => this.asked.delete('game' + x));
     }
     if (this.wantedUsers.size || this.wantedGames.size) this.timer ??= setTimeout(() => void this.flushWanted(), 150);
   }

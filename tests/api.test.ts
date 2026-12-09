@@ -1,8 +1,15 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 
 import { fromOtherSite } from "../server/guard"
-import { enrich, TwitchUnavailable } from "../server/enrich"
+import { enrich, TwitchUnavailable, resetEnrich } from "../server/enrich"
 import { relayImage } from "../server/img"
+import { tooMany, resetLimits } from "../server/limit"
+
+// Bun shares modules across test files: each test starts on a cold instance.
+beforeEach(() => {
+  resetEnrich()
+  resetLimits()
+})
 
 const req = (headers: Record<string, string>) =>
   new Request("https://twitchretro.7ibo.dev/api/enrich", { method: "POST", headers })
@@ -108,5 +115,19 @@ describe("enrich, when Twitch fails", () => {
     const back = await ask()
     expect(back.games.minecraft?.id).toBe("27471")
     expect(back.badges["vip/1"]?.title).toBe("VIP")
+  })
+})
+
+describe("tooMany", () => {
+  const from = (ip: string) => new Request("https://twitchretro.7ibo.dev/api/enrich", { headers: { "x-forwarded-for": ip } })
+
+  test("lets a visitor through up to the limit, then answers 429 until the minute ends", () => {
+    const t = 1_000_000
+    for (let i = 0; i < 3; i++) expect(tooMany(from("203.0.113.1"), "test", 3, t)).toBeNull()
+    const r = tooMany(from("203.0.113.1"), "test", 3, t + 1000)
+    expect(r?.status).toBe(429)
+    expect(r?.headers.get("retry-after")).toBe("59")
+    expect(tooMany(from("203.0.113.2"), "test", 3, t + 1000)).toBeNull()
+    expect(tooMany(from("203.0.113.1"), "test", 3, t + 60_000)).toBeNull()
   })
 })

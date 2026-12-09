@@ -73,11 +73,38 @@ async function cached<T>(key: string, fn: () => Promise<T | undefined>): Promise
   return val;
 }
 
+/**
+ * What Twitch last said of the app's bucket, shared by every request of this
+ * instance. Twitch sends it with each answer, so it also counts what the
+ * other instances spent.
+ */
+const quota = { remaining: Infinity, resetAt: 0 };
+/** Below this many points left, only the calls a page needs first still go out. */
+const RESERVE = 150;
+
+function readQuota(r: Response) {
+  const remaining = Number(r.headers.get('ratelimit-remaining'));
+  const reset = Number(r.headers.get('ratelimit-reset'));
+  if (r.headers.has('ratelimit-remaining') && Number.isFinite(remaining)) quota.remaining = remaining;
+  if (Number.isFinite(reset) && reset > 0) quota.resetAt = reset * 1000;
+}
+
+/** Back to a cold instance: for tests, which share one module across files. */
+export function resetEnrich() {
+  cache.clear();
+  token = null;
+  quota.remaining = Infinity;
+  quota.resetAt = 0;
+}
+
+const lowOnQuota = () => quota.remaining < RESERVE && Date.now() < quota.resetAt;
+
 // A slow, failing or malformed upstream gives null, so one provider never
 // turns the whole answer into a 500.
 async function getJson(url: string, init?: RequestInit): Promise<any> {
   try {
     const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+    if (url.startsWith('https://api.twitch.tv/')) readQuota(r);
     if (!r.ok) return null;
     return await r.json();
   } catch {
@@ -108,7 +135,13 @@ function chunks<T>(arr: T[], n: number): T[][] {
 const clean = (arr: unknown, max: number, re: RegExp) =>
   [...new Set(Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string' && re.test(x)) : [])].slice(0, max);
 
-export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResponse> {
+/**
+ * Asked before each outbound call: false means the caller's budget is spent,
+ * and the call is skipped as if the provider had failed (nothing cached).
+ */
+export type Spend = (kind: 'twitch' | 'other') => boolean;
+
+export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () => true): Promise<EnrichResponse> {
   const ids = clean(input.channels, LIMITS.channels, /^\d{1,12}$/);
   const gameNames = clean(input.games, LIMITS.games, /^.{1,120}$/s);
   const emoteIds = clean(input.emoteChannels, LIMITS.emoteChannels, /^\d{1,12}$/);
@@ -116,12 +149,45 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
   const tok = await appToken(env);
   if (!tok && env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET) throw new TwitchUnavailable();
-  const helix = async (path: string) => {
+  // Counts the calls skipped or failed during this request: an emote list
+  // loaded while it grew may lack a provider, so it is not cached.
+  let degraded = 0;
+  /** A Twitch call; `optional` ones (search, emotes, channel badges) give way when the app's bucket runs low. */
+  const helix = async (path: string, optional = false) => {
     if (!tok) return null;
-    return getJson('https://api.twitch.tv/helix/' + path, {
+    if ((optional && lowOnQuota()) || !spend('twitch')) {
+      degraded++;
+      return null;
+    }
+    const j = await getJson('https://api.twitch.tv/helix/' + path, {
       headers: { 'Client-Id': env.TWITCH_CLIENT_ID!, Authorization: 'Bearer ' + tok },
     });
+    if (!j) degraded++;
+    return j;
   };
+  const optionalHelix = (path: string) => helix(path, true);
+
+  const get = (url: string) => {
+    if (spend('other')) return getJson(url);
+    degraded++;
+    return Promise.resolve(null);
+  };
+  /**
+   * An emote list from the cache, or loaded now. It is cached only when
+   * nothing was skipped or failed while it loaded, else a list without one
+   * provider would be served to everyone for six hours. A provider answering
+   * an unexpected shape loses the list, not the whole answer.
+   */
+  const emotesNow = async (key: string, load: () => Promise<Emote[] | undefined>): Promise<Emote[] | undefined> => {
+    const hit = fresh(key);
+    if (hit) return hit.val as Emote[];
+    const before = degraded;
+    const val = await load().catch(() => undefined);
+    if (val !== undefined && degraded === before) cache.set(key, { exp: Date.now() + TTL, val });
+    return val;
+  };
+  // Users answered without their language: in this answer only.
+  const uncached = new Map<string, unknown>();
 
   const res: EnrichResponse = { twitch: !!tok, missing: [], users: {}, games: {}, emotes: { global: [], channels: {} }, vods: {}, badges: {}, channelBadges: {} };
 
@@ -134,7 +200,9 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
         const [u, c] = await Promise.all([helix('users?' + q), helix('channels?' + q.replace(/id=/g, 'broadcaster_id='))]);
         const lang = new Map<string, string>((c?.data ?? []).map((x: any) => [x.broadcaster_id, x.broadcaster_language]));
         for (const x of u?.data ?? []) {
-          cache.set('u:' + x.id, {
+          // Without the channels' answer the language is unknown: answer, but do not cache.
+          const put = c ? (key: string, v: { exp: number; val: unknown }) => cache.set(key, v) : (key: string, v: { exp: number; val: unknown }) => uncached.set(key, v.val);
+          put('u:' + x.id, {
             exp: Date.now() + TTL,
             val: {
               login: x.login,
@@ -152,7 +220,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
       }),
     );
     for (const id of ids) {
-      const c = fresh('u:' + id);
+      const c = fresh('u:' + id) ?? (uncached.has('u:' + id) ? { val: uncached.get('u:' + id) } : undefined);
       if (c?.val) res.users[id] = c.val as EnrichResponse['users'][string];
       else if (c) res.missing.push(id);
     }
@@ -181,7 +249,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
     const notFound = missing.filter((n) => answered.has(n) && !fresh('g:' + n.toLowerCase())).slice(0, 60);
     await Promise.all(
       notFound.map(async (n) => {
-        const j = await helix('search/categories?first=10&query=' + encodeURIComponent(n));
+        const j = await optionalHelix('search/categories?first=10&query=' + encodeURIComponent(n));
         if (!j) return;
         const hit = (j?.data ?? []).find((g: any) => norm(g.name) === norm(n));
         let val: EnrichResponse['games'][string] = hit
@@ -189,6 +257,8 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
           : null;
         // Old categories Twitch renamed (CS:GO became "Counter-Strike") keep their art under the old name.
         if (!val) {
+          // No budget left for the check: nothing is known, so nothing is cached.
+          if (!spend('other')) return;
           const byName = `https://static-cdn.jtvnw.net/ttv-boxart/${encodeURIComponent(n)}-{w}x{h}.jpg`;
           const r = await fetch(byName.replace('{w}x{h}', '52x72'), { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(5000) }).catch(() => null);
           if (r?.status === 200) val = { id: '', name: n, boxArt: byName };
@@ -205,8 +275,8 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
   const emotesTask = (async () => {
     if (!emoteIds.length && !input.emoteChannels) return;
     const [g, ...per] = await Promise.all([
-      cached('e:global', () => globalEmotes(helix)),
-      ...emoteIds.map((id) => cached('e:' + id + (tok ? ':t' : ''), () => channelEmotes(id, helix))),
+      emotesNow('e:global', () => globalEmotes(optionalHelix, get)),
+      ...emoteIds.map((id) => emotesNow('e:' + id + (tok ? ':t' : ''), () => channelEmotes(id, optionalHelix, get))),
     ]);
     res.emotes.global = g ?? [];
     emoteIds.forEach((id, i) => (res.emotes.channels[id] = per[i] ?? []));
@@ -245,7 +315,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
     if (input.badges) res.badges = (await cached('b:global', async () => readBadges(await helix('chat/badges/global')))) ?? {};
     await Promise.all(
       badgeIds.map(async (id) => {
-        res.channelBadges[id] = (await cached('b:' + id, async () => readBadges(await helix('chat/badges?broadcaster_id=' + id)))) ?? {};
+        res.channelBadges[id] = (await cached('b:' + id, async () => readBadges(await optionalHelix('chat/badges?broadcaster_id=' + id)))) ?? {};
       }),
     );
   })();
@@ -256,7 +326,9 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
 const twitchUrl = (id: string) => `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0`;
 
-async function globalEmotes(helix: (p: string) => Promise<any>): Promise<Emote[] | undefined> {
+type Get = (url: string) => Promise<any>;
+
+async function globalEmotes(helix: Get, getJson: Get): Promise<Emote[] | undefined> {
   const [tw, sv, bt, ff] = await Promise.all([
     helix('chat/emotes/global').catch(() => null),
     getJson('https://7tv.io/v3/emote-sets/global').catch(() => null),
@@ -268,12 +340,12 @@ async function globalEmotes(helix: (p: string) => Promise<any>): Promise<Emote[]
   return [
     ...(tw?.data ?? []).map((e: any) => ({ name: e.name, url: twitchUrl(e.id), provider: 'twitch' as const })),
     ...sevenTv(sv?.emotes),
-    ...(bt ?? []).map((e: any) => ({ name: e.code, url: `https://cdn.betterttv.net/emote/${e.id}/1x`, provider: 'bttv' as const })),
+    ...(Array.isArray(bt) ? bt : []).map((e: any) => ({ name: e.code, url: `https://cdn.betterttv.net/emote/${e.id}/1x`, provider: 'bttv' as const })),
     ...ffz(ff),
   ];
 }
 
-async function channelEmotes(id: string, helix: (p: string) => Promise<any>): Promise<Emote[] | undefined> {
+async function channelEmotes(id: string, helix: Get, getJson: Get): Promise<Emote[] | undefined> {
   const [tw, sv, bt, ff] = await Promise.all([
     helix('chat/emotes?broadcaster_id=' + id).catch(() => null),
     getJson('https://7tv.io/v3/users/twitch/' + id).catch(() => null),
@@ -283,7 +355,7 @@ async function channelEmotes(id: string, helix: (p: string) => Promise<any>): Pr
   // 7TV: the active set, plus the channel's other sets (often older emotes it swapped out).
   const activeId = sv?.emote_set?.id;
   const otherSets = ((sv?.user?.emote_sets ?? []) as any[]).map((s) => s.id).filter((sid) => sid && sid !== activeId).slice(0, 5);
-  const others = await Promise.all(otherSets.map((sid) => cached('7s:' + sid, () => getJson('https://7tv.io/v3/emote-sets/' + sid).catch(() => null))));
+  const others = await Promise.all(otherSets.map((sid) => cached('7s:' + sid, () => getJson('https://7tv.io/v3/emote-sets/' + sid).then((j: any) => j ?? undefined))));
   const active = sevenTv(sv?.emote_set?.emotes);
   const seen = new Set(active.map((e) => e.name));
   const older = others.flatMap((s: any) => sevenTv(s?.emotes)).filter((e) => !seen.has(e.name) && (seen.add(e.name), true));

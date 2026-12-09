@@ -98,10 +98,17 @@ without avatars, Twitch emotes or box art looked up by id.
 - Storage: the zip can be kept in IndexedDB for 30 days (checked by default,
   deleted by "Change export"); preferences in `localStorage`. Nothing on a
   server. `/api/enrich` keeps an in-process cache of Twitch's public answers.
-- The built site carries a strict CSP (`vite.config.ts`): scripts from the
-  site only, images from the four CDNs, `connect-src 'self'`. `vercel.json`
-  adds the headers a meta tag cannot carry: HSTS, `frame-ancestors 'none'`,
-  `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- `server/limit.ts` caps each visitor at 40 calls a minute to `/api/enrich`
+  and 120 to `/api/img`, and at 500 Twitch calls and 3,000 emote provider
+  calls a minute caused through enrich (the heaviest real first visit costs
+  about 430 and 2,500, `tests/limit.test.ts`); each instance makes at most
+  700 Twitch calls a minute, and `server/enrich.ts` stops optional calls
+  (search, emotes, channel badges) when Twitch says fewer than 150 points
+  are left in the app's bucket. A visitor is an HMAC of its address (its
+  /64 for IPv6) with a key drawn at start, kept in memory about a minute
+  (the privacy policy says so). A skipped or failed call is never cached.
+  Vercel's firewall rate limit is billed per request, so it is not used
+  (settled on 9/12, Thibault can reopen it).
 
 ## Data quirks of the Twitch export
 
@@ -129,7 +136,7 @@ without avatars, Twitch emotes or box art looked up by id.
 | `src/lib/card.ts` | Share card drawn on a canvas |
 | `src/lib/i18n/` | `t()`: the English text is the key, `fr.ts` holds French |
 | `src/pages/`, `src/components/` | One file per page, small shared components |
-| `server/`, `api/` | Enrichment, image relay, and `server/guard.ts` (403 for pages of other sites) |
+| `server/`, `api/` | Enrichment, image relay, `server/guard.ts` (403 for pages of other sites) and `server/limit.ts` (429 past a per-visitor limit) |
 | `src/lib/site.ts` | Site name, host and public contact |
 | `scripts/demo/` | Demo exports: `personas.ts` (one viewer per language, real channels), `generate.ts` (seeded, writes `public/demo/<lang>.zip` and `src/lib/demo-preview.ts`), `ids.ts` (channel ids into `channels.json`, needs the Twitch keys) |
 | `tests/` | Bun tests of the CSV reader, the demo exports and the API (guards, relay, failing upstream) |

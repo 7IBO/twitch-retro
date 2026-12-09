@@ -107,17 +107,21 @@
           Votre navigateur charge les images directement depuis les serveurs publics de Twitch
           (static-cdn.jtvnw.net), 7TV, BetterTTV et FrankerFaceZ, qui voient alors votre adresse IP comme pour
           n'importe quelle image. Pour la carte à partager, certaines images passent par notre relais
-          (<code>/api/img</code>), qui ne garde rien.
+          (<code>/api/img</code>), qui ne garde aucune image.
         </p>
         <h2>Vercel</h2>
         <p>
           Comme tout hébergeur, Vercel reçoit l'adresse IP et le navigateur de chaque visite pour servir les pages
           et garde des journaux techniques pendant une durée courte. Vercel est situé aux États-Unis ; les
           transferts reposent sur les clauses contractuelles types de la Commission européenne.
+          Pour éviter qu'un script abuse de notre API, notre serveur compte vos appels pendant une minute. Il
+          ne garde pas votre adresse IP : seulement une empreinte calculée avec une clé secrète tirée au
+          démarrage du serveur et jamais enregistrée, en mémoire, et effacée après environ une minute.
         </p>
         <h2>Vos droits</h2>
         <p>
-          Comme le site ne garde aucune donnée sur son serveur, il n'y a rien à effacer de notre côté : la copie
+          Comme le site ne garde rien de vous sur son serveur au-delà de ce compteur d'une minute, il n'y a rien
+          à effacer de notre côté : la copie
           locale s'efface avec « Changer d'export » ou en vidant les données du site dans votre navigateur. Pour
           toute question, écrivez à <a href="mailto:{MAIL}">{MAIL}</a>. Vous pouvez aussi saisir la CNIL
           (<a href="https://www.cnil.fr" target="_blank" rel="noreferrer">cnil.fr</a>).
@@ -160,17 +164,21 @@
         <p>
           Your browser loads images directly from the public servers of Twitch (static-cdn.jtvnw.net), 7TV,
           BetterTTV and FrankerFaceZ, which then see your IP address as for any image. For the share card, some
-          images go through our relay (<code>/api/img</code>), which keeps nothing.
+          images go through our relay (<code>/api/img</code>), which keeps no image.
         </p>
         <h2>Vercel</h2>
         <p>
           Like any host, Vercel receives the IP address and browser of each visit to serve the pages and keeps
           technical logs for a short time. Vercel is based in the United States; transfers rely on the European
           Commission's standard contractual clauses.
+          So that no script abuses our API, our server counts your calls for one minute. It does not keep your
+          IP address: only a hash of it made with a secret key drawn when the server starts and never saved, in
+          memory, and erased after about a minute.
         </p>
         <h2>Your rights</h2>
         <p>
-          As the site keeps no data on its server, there is nothing to delete on our side: the local copy is
+          As the site keeps nothing about you on its server beyond that one-minute counter, there is nothing to
+          delete on our side: the local copy is
           deleted with "Change export" or by clearing the site's data in your browser. For any question, write to
           <a href="mailto:{MAIL}">{MAIL}</a>. You can also contact the CNIL, the French data protection authority
           (<a href="https://www.cnil.fr" target="_blank" rel="noreferrer">cnil.fr</a>).
