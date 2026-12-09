@@ -1,5 +1,5 @@
 // Vercel serverless function. Same handler as the dev server (vite.config.ts).
-import { enrich } from '../server/enrich.js';
+import { enrich, TwitchUnavailable } from '../server/enrich.js';
 import { fromOtherSite } from '../server/guard.js';
 
 export async function POST(request: Request): Promise<Response> {
@@ -13,6 +13,11 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return new Response('Bad request', { status: 400 });
   }
-  const data = await enrich(body as Parameters<typeof enrich>[0], process.env);
-  return Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
+  try {
+    const data = await enrich(body as Parameters<typeof enrich>[0], process.env);
+    return Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (e) {
+    if (e instanceof TwitchUnavailable) return new Response('Twitch unavailable', { status: 503 });
+    throw e;
+  }
 }

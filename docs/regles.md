@@ -26,7 +26,7 @@ backups and scheduled jobs do not apply while that holds.
 - **The repository is public**: everything written in it (code, docs,
   pull requests, commit messages, branch names) is published. No private
   detail, address, account or internal link goes in it.
-- Vercel settings, the domain and its DNS at Spaceship, and the Twitch
+- Vercel settings, the domain and its DNS, and the Twitch
   app's keys (`TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, set by him in
   the Vercel project): his gesture.
 - A public release or an announcement: his gesture (7IBO/marketing).
@@ -94,7 +94,3 @@ backups and scheduled jobs do not apply while that holds.
 - `main` has no branch rule: nobody else can push to it, but a force push
   or a deletion is not refused. A ruleset (no force push, no deletion) is
   his gesture in the repository settings.
-- The commits up to 9/12/2026 carry his personal address as author, not
-  the noreply one. Rewriting a public `main` is not worth it (copies and
-  forks keep the old history); the GitHub setting that keeps the address
-  private and blocks a push exposing it is his gesture.
