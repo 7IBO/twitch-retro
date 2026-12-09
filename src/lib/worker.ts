@@ -280,9 +280,10 @@ function titleCase(s: string) {
 
 // ---------- main ----------
 
-function build(zipBytes: Uint8Array): RetroData {
+/** Reads an export. Exported so the tests can run the demo exports through the real parser. */
+export function build(zipBytes: Uint8Array, progress: (step: string) => void = (step) => post({ type: 'progress', step })): RetroData {
   const t0 = performance.now();
-  post({ type: 'progress', step: 'Unzipping' });
+  progress('Unzipping');
 
   // Find the folder prefix (usually "request/") and only extract our files.
   const wanted = new Map<string, FileKey>();
@@ -311,7 +312,7 @@ function build(zipBytes: Uint8Array): RetroData {
   const games = new Games();
 
   // --- video plays (proper-cased game names + channel ids + exact times)
-  post({ type: 'progress', step: 'Video plays' });
+  progress('Video plays');
   const playTs: number[] = [];
   const playCh: number[] = [];
   // How your own login was written (capitals) over the years, for 'Your names'.
@@ -347,7 +348,7 @@ function build(zipBytes: Uint8Array): RetroData {
   });
 
   // --- minutes watched
-  post({ type: 'progress', step: 'Minutes watched' });
+  progress('Minutes watched');
   const agg = new Map<string, WatchRow>();
   const vods = new Map<string, WatchedVod>();
   readCsv(
@@ -378,7 +379,7 @@ function build(zipBytes: Uint8Array): RetroData {
   );
 
   // --- follows
-  post({ type: 'progress', step: 'Follows' });
+  progress('Follows');
   const follows: FollowEvent[] = [];
   const readFollows = (k: FileKey, unfollow: boolean) =>
     readCsv(text(k), ['time', 'time_utc', 'channel', 'channel_id', 'channel_game'], (r) => {
@@ -443,7 +444,7 @@ function build(zipBytes: Uint8Array): RetroData {
   reg.buildNameIndex();
 
   // --- chat
-  post({ type: 'progress', step: 'Chat messages' });
+  progress('Chat messages');
   const chat: ChatMsg[] = [];
   readCsv(text('site_history/chat_messages.csv'), ['time', 'time_utc', 'channel', 'body', 'filtered_tags'], (r) => {
     const t = ts(r[1], r[0]);

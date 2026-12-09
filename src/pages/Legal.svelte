@@ -95,6 +95,13 @@
           FrankerFaceZ en son nom, pas au vôtre, et n'enregistre rien. Décochez « Charger les avatars, jaquettes et
           emotes » sur l'accueil pour que rien ne parte.
         </p>
+        <h2>La démo</h2>
+        <p>
+          « Voir la démo » ouvre un export d'exemple, livré avec le site : les chaînes et les jeux sont réels, le
+          spectateur, ses heures et ses messages sont inventés. Pour ses images, seuls les identifiants publics de
+          ces chaînes et les noms des jeux partent vers notre serveur, comme pour les trois avatars de l'aperçu de
+          l'accueil. Rien de vous n'est envoyé, et la démo n'est jamais gardée dans le navigateur.
+        </p>
         <h2>Les images</h2>
         <p>
           Votre navigateur charge les images directement depuis les serveurs publics de Twitch
@@ -141,6 +148,13 @@
           of the VODs you watched. No times, durations or messages. The server asks Twitch, 7TV, BetterTTV and
           FrankerFaceZ for this public information in its own name, not yours, and records nothing. Untick "Load
           avatars, box art and emotes" on the landing page and nothing is sent.
+        </p>
+        <h2>The demo</h2>
+        <p>
+          "See the demo" opens a sample export shipped with the site: the channels and games are real, the viewer,
+          their hours and their messages are made up. For its images, only the public ids of those channels and the
+          game names go to our server, as for the three avatars of the landing page's preview. Nothing about you is
+          sent, and the demo is never kept in the browser.
         </p>
         <h2>Images</h2>
         <p>

@@ -83,7 +83,11 @@
           {#if app.offline}{t('Offline mode.')}{:else if app.enrichState === 'loading'}{t('Loading images…')}{:else if app.enrichState === 'failed'}{t('Images unavailable.')}{/if}
         </p>
         {#if app.storedUntil}<p class="muted small">{t('Kept in this browser until {date}.', { date: date(app.storedUntil) })}</p>{/if}
-        <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{app.demo ? t('Leave the demo') : t('Change export')}</button>
+        {#if app.demo}
+          <button class="btn ghost small" onclick={() => app.leaveDemo()}>{t('Leave the demo')}</button>
+        {:else}
+          <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{t('Change export')}</button>
+        {/if}
         <LangSwitch />
       </div>
     </aside>
@@ -99,7 +103,7 @@
         {#if app.demo}
           <div class="demo-pin">
             <span class="demo-note" title={t('A sample export, the way Twitch sends it.')}>{t('Sample export')}</span>
-            <button class="btn small primary" onclick={() => app.reset()}>{t('Use my export')}</button>
+            <button class="btn small primary" onclick={() => app.leaveDemo()}>{t('Use my export')}</button>
           </div>
         {/if}
       </div>

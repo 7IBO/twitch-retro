@@ -41,7 +41,7 @@ const cell = (v: string | number) => {
 };
 const csv = (head: string[], rows: (string | number)[][]) => [head.join(','), ...rows.map((r) => r.map(cell).join(','))].join('\n') + '\n';
 
-function build(p: Persona) {
+export function build(p: Persona) {
   const r = rng(p.seed);
   const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
   const between = (a: number, b: number) => a + r() * (b - a);
@@ -191,18 +191,20 @@ const EMOTES = [
   { id: '41', name: 'Kreygasm' },
 ];
 
-const out = process.argv[2] ?? 'public/demo';
-mkdirSync(out, { recursive: true });
-const previews: Record<string, unknown> = {};
-for (const p of PERSONAS) {
-  const { zip, preview } = build(p);
-  writeFileSync(join(out, p.lang + '.zip'), zip);
-  previews[p.lang] = preview;
-  console.log(p.lang, (zip.length / 1024).toFixed(0) + ' KB', preview.hours + ' h');
+if (import.meta.main) {
+  const out = process.argv[2] ?? 'public/demo';
+  mkdirSync(out, { recursive: true });
+  const previews: Record<string, unknown> = {};
+  for (const p of PERSONAS) {
+    const { zip, preview } = build(p);
+    writeFileSync(join(out, p.lang + '.zip'), zip);
+    previews[p.lang] = preview;
+    console.log(p.lang, (zip.length / 1024).toFixed(0) + ' KB', preview.hours + ' h');
+  }
+  writeFileSync(
+    'src/lib/demo-preview.ts',
+    '// Written by scripts/demo/generate.ts: the figures of the demo exports, for the landing page.\nexport const DEMO_PREVIEW = ' +
+      JSON.stringify(previews, null, 2) +
+      ' as const;\n',
+  );
 }
-writeFileSync(
-  'src/lib/demo-preview.ts',
-  '// Written by scripts/demo/generate.ts: the figures of the demo exports, for the landing page.\nexport const DEMO_PREVIEW = ' +
-    JSON.stringify(previews, null, 2) +
-    ' as const;\n',
-);

@@ -27,7 +27,7 @@ animation is the loading bar while the export is read; pages fade in over
 | What | Link |
 |---|---|
 | Design system | no board yet: the tokens live in `src/style.css` |
-| Boards by area | to create before the first large visible change |
+| Boards by area | Landing in three steps and demo dashboard: captures in `board/` of branch `thibaultfayardpro/thi-2682-board`, approved by Thibault on 09/12/2026 |
 
 ## Last recapture
 

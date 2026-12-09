@@ -155,6 +155,7 @@ class AppState {
     addEventListener('hashchange', () => {
       const prev = this.route;
       this.route = parseRoute(location.hash);
+      if (/[?&]demo\b/.test(location.hash) && !this.data && !this.loading) void this.loadDemo();
       const y = yearFromHash(location.hash);
       // Links inside the site have no ?y=: keep the current year and write it back in the URL.
       if (y !== null) {
@@ -283,6 +284,23 @@ class AppState {
       this.demo = null;
       this.error = t('The demo could not be loaded. Check your connection and try again.');
     }
+  }
+
+  /** Leaves the demo without touching an export kept in this browser, and reopens that export if there is one. */
+  leaveDemo() {
+    this.demo = null;
+    this.year = null;
+    this.month = null;
+    this.data = null;
+    this.enrich = null;
+    this.enrichState = 'idle';
+    location.hash = '#/';
+    void readExport().then((saved) => {
+      if (saved && !this.data && !this.loading) {
+        this.storedUntil = saved.savedAt + KEEP_DAYS * 86400000;
+        void this.load(new File([saved.blob], 'export.zip'), false);
+      }
+    });
   }
 
   reset() {

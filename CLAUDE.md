@@ -85,6 +85,13 @@ without avatars, Twitch emotes or box art looked up by id.
   page says so, and its toggle "Load avatars, box art and emotes" (the
   `offline` flag in `src/lib/state.svelte.ts`) turns all of it off. The zip
   itself never leaves the browser.
+- The demo (`app.loadDemo`, `?demo` in the hash) loads `public/demo/<lang>.zip`
+  through the same worker, following the site's language. The viewer is
+  made up, the channels and games are real. Its invented VOD ids are never
+  sent to `/api/enrich`, and it is never stored. After a change to the
+  personas or the parser: `bun scripts/demo/generate.ts` (the tests check
+  the archives match the script), and `bun scripts/demo/ids.ts` first when
+  a channel is added.
 - Storage: the zip can be kept in IndexedDB for 30 days (checked by default,
   deleted by "Change export"); preferences in `localStorage`. Nothing on a
   server. `/api/enrich` keeps an in-process cache of Twitch's public answers.
@@ -119,6 +126,7 @@ without avatars, Twitch emotes or box art looked up by id.
 | `src/pages/`, `src/components/` | One file per page, small shared components |
 | `server/`, `api/` | Enrichment, image relay, and `server/guard.ts` (403 for pages of other sites) |
 | `src/lib/site.ts` | Site name, host and public contact |
+| `scripts/demo/` | Demo exports: `personas.ts` (one viewer per language, real channels), `generate.ts` (seeded, writes `public/demo/<lang>.zip` and `src/lib/demo-preview.ts`), `ids.ts` (channel ids into `channels.json`, needs the Twitch keys) |
 | `tests/` | Bun tests of the CSV reader and the API guards |
 | `scripts/` | Copied checks: attribution, dashes, copy, ids |
 
