@@ -187,7 +187,7 @@ const EMOTES = [
   { id: '425618', name: 'LUL' },
   { id: '305954156', name: 'PogChamp' },
   { id: '354', name: '4Head' },
-  { id: '86', name: 'BibleThump' },
+  { id: '58765', name: 'NotLikeThis' },
   { id: '41', name: 'Kreygasm' },
 ];
 
