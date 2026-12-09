@@ -6,11 +6,12 @@ read in the browser: hours, streamers, categories, calendar, chat and emotes,
 follows, subs and ads, the user's own channel, and shareable PNG cards. French
 and English.
 
-This file and `docs/` hold everything needed to work on the app. The shared
+This file and `docs/` hold what is needed to work on the app. The shared
 rules come with the common kit, a plugin of Thibault's Claude account
 (`socle:rules`, `socle:traps`); what is Twitch Retro's own in them (what
 waits for Thibault, keys, CI, its gaps) is the memo `docs/regles.md`.
-Everything in the repository is in English.
+Everything in the repository is in English, but the French texts of
+`src/lib/i18n/fr.ts`.
 
 ## Rules that are not discussed
 

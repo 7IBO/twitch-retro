@@ -24,7 +24,7 @@ backups and scheduled jobs do not apply while that holds.
   a merge, a revert or a push to `main` waits for his written word in the
   thread. A docs-only change deploys too.
 - **The repository is public**: everything written in it (code, docs,
-  pull requests, commit messages, issue titles) is published. No private
+  pull requests, commit messages, branch names) is published. No private
   detail, address, account or internal link goes in it.
 - Vercel settings, the domain and its DNS at Spaceship, and the Twitch
   app's keys (`TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, set by him in
@@ -40,6 +40,12 @@ backups and scheduled jobs do not apply while that holds.
 
 ## Git and pull requests
 
+- Conventions, for a contributor without the kit: a branch named after
+  its Linear issue (`gitBranchName`), a Conventional Commits header in
+  English (`type(scope): summary`, 72 characters at most), no dash used
+  as a pause, no credit to an AI assistant in a commit, a branch or a
+  pull request; one pull request per issue, opened as a draft and marked
+  ready once.
 - Author `Thibault <71017357+7IBO@users.noreply.github.com>`.
   `scripts/commit-message.ts` (hook `commit-msg` and CI) refuses a credit
   to an AI, a `claude/…` branch and a message outside
@@ -47,21 +53,41 @@ backups and scheduled jobs do not apply while that holds.
   credit line from a pull request body. `scripts/check-ids.ts` refuses a
   ticket id in code and docs.
 - Reviewers: `.claude/agents/` (`review-code`, `review-ops`,
-  `review-product` with this app's criteria), or the kit's.
+  `review-product`), or the kit's.
 - What refuses a pull request on top of the shared rules: a change that
   reads a new file or column of the export without saying so in its body,
-  in `README.md` and in the privacy policy (`CLAUDE.md`, « Privacy »); a
+  in `README.md` (`CLAUDE.md`, rule 4) and in the privacy policy
+  (`CLAUDE.md`, « Deployment »); a
   visible change without screenshots at 390 and 1280 px, in French and
   English.
 
 ## CI
 
-- One job (`ci.yml`, 10 min), on a pull request marked ready only: the
-  7IBO account's Actions minutes are shared by every app and nearly
-  spent. A docs-only pull request skips the build.
+- One job (`ci.yml`, 10 min), on a pull request once it is ready, then
+  on each push to it: a draft runs nothing. A pull request that changes
+  only `.md` files skips the install and the build; the texts, ids and
+  script tests still run.
 - No dependency bot: a pass once a month, and at once for an advisory.
 
 ## Design
 
-- Large changes only go through a board approved by Thibault before they
-  are coded (`docs/design.md`); the method is `socle:rules`, design.
+- A new page or a new design direction waits for a board approved by
+  Thibault before it is coded; another large change is shown on the board
+  (`socle:rules`, design; `docs/design.md`).
+- Screenshots of a visible change: 390 and 1280 px, in French and
+  English.
+
+## Gaps to the shared rules (9/12/2026)
+
+- Production goes out at every push to `main`, not through a scheduled
+  Deploy Hook (`socle:rules`, ci-cd): the app is small and has no
+  database; so since the site opened on 27/11.
+- Rolling back: in Vercel, promote the previous production deployment
+  (Deployments, the deployment, Promote to Production), then revert the
+  commit on `main` by a pull request. Both are Thibault's gesture.
+- No performance or accessibility check runs here yet (Lighthouse, axe):
+  the first thread that changes a page adds it, with the budgets of
+  `socle:rules`, performance.
+- `review-product` is still the socle's model, not yet rewritten with this
+  app's criteria (privacy of the export, the violet accent, the two
+  languages).

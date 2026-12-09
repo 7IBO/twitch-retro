@@ -66,7 +66,7 @@ const ATTRIBUTION = [
 // Linear issue. Keep the flags an existing CI or hook already passes.
 
 /** The file a refusal points to. */
-const RULES = "socle:rules, git, and docs/regles.md"
+const RULES = "docs/regles.md, Git and pull requests"
 
 /**
  * The branch Linear gives an issue (gitBranchName, `<user>/thi-NN-…`), or
