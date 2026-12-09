@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copied from 7IBO/socle, outils/scripts, at commit 27483aa (27/11).
-// The commit and pull request conventions (docs/regles.md, Git): a
+// The commit and pull request conventions (socle:rules, git): a
 // Conventional Commits header in English, a branch named after its Linear
 // issue, no dash used as a pause in a message or a title, and no line that
 // credits an AI assistant. No dependency but the dash rule
@@ -66,7 +66,7 @@ const ATTRIBUTION = [
 // Linear issue. Keep the flags an existing CI or hook already passes.
 
 /** The file a refusal points to. */
-const RULES = "docs/regles.md, Git"
+const RULES = "docs/regles.md, Git and pull requests"
 
 /**
  * The branch Linear gives an issue (gitBranchName, `<user>/thi-NN-…`), or

@@ -23,8 +23,7 @@ export const PR_REFERENCE =
   /\b(?:PR|pull request|issue)s?:? {0,2}#\d+|github\.com\/(?:7IBO|inlinrhq)\/[\w.-]+\/(?:pull|issues)\/\d+/gi
 
 /** Files allowed to name one, from the root of the repository. */
-// docs/regles.md is a copy of the shared rules, which cite the issues of other apps.
-export const EXEMPT = new Set(["scripts/commit-message.test.ts", "docs/regles.md"])
+export const EXEMPT = new Set(["scripts/commit-message.test.ts"])
 
 /** The ids a text names, each with its line. */
 export function issueIds(
