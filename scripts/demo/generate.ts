@@ -15,7 +15,7 @@ import { PERSONAS, type Persona } from './personas';
 const DAY = 86400000;
 const IDS_FILE = new URL('./channels.json', import.meta.url);
 const IDS: Record<string, string> = existsSync(IDS_FILE) ? JSON.parse(readFileSync(IDS_FILE, 'utf8')) : {};
-const END = Date.UTC(2026, 10, 30, 23, 0, 0);
+const END = Date.UTC(2026, 10, 30, 12, 0, 0);
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -71,8 +71,8 @@ function build(p: Persona) {
     const pool = channels.filter((c) => y >= c.from && y <= (c.to ?? 2026));
     if (!pool.length) continue;
     // Now and then a marathon (a charity event, several tabs open at once): those days pass 24 h.
-    const marathon = r() < 0.015;
-    const sessions = marathon ? 6 + Math.floor(r() * 4) : 1 + Math.floor(r() * 3);
+    const marathon = r() < 0.007;
+    const sessions = marathon ? 5 + Math.floor(r() * 3) : 1 + Math.floor(r() * 3);
     for (let s = 0; s < sessions; s++) {
       const total = pool.reduce((a, c) => a + c.weight, 0);
       let x = r() * total;
@@ -81,7 +81,7 @@ function build(p: Persona) {
       const hour = pick(p.hours);
       const t = d + hour * 3600000 + Math.floor(r() * 3600000);
       const vod = r() < 0.12;
-      const minutes = Math.round(marathon ? between(240, 600) : between(25, vod ? 120 : 260));
+      const minutes = Math.round(marathon ? between(200, 330) : between(25, vod ? 120 : 260));
       const platform = r() < p.mobile ? pick(['android', 'ios'] as const) : r() < 0.08 ? 'tv' : 'web';
       const vodId = vod ? String(2000000000 + Math.floor(r() * 99999999)) : '';
       watched.push([iso(d).slice(0, 10), c.id, c.login, game, minutes, vod ? 'vod' : 'live', platform, vodId, p.login]);
@@ -175,7 +175,7 @@ function build(p: Persona) {
   const preview = {
     hours: Math.round([...perYear.values()].reduce((a, b) => a + b, 0) / 60),
     years: [...perYear].sort((a, b) => a[0] - b[0]).map(([y, m]) => ({ y, h: Math.round(m / 60) })),
-    top: [...perCh].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([login, m]) => ({ login, h: Math.round(m / 60) })),
+    top: [...perCh].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([login, m]) => ({ login, id: IDS[login] ?? '', h: Math.round(m / 60) })),
   };
   // A fixed date in every entry, so the same seed always writes the same bytes.
   return { zip: zipSync(files, { level: 9, mtime: new Date(Date.UTC(2026, 11, 1)) }), preview };

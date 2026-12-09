@@ -16,6 +16,16 @@
   // The figures of the demo export of the site's language, written by scripts/demo/generate.ts.
   const pv = $derived(DEMO_PREVIEW[i18n.lang]);
   const peak = $derived(Math.max(...pv.years.map((y) => y.h)));
+  // Avatars of the three channels shown: their public ids only, and only when images are on.
+  let users = $state<Record<string, { avatar: string; displayName: string }>>({});
+  $effect(() => {
+    const ids = pv.top.map((r) => r.id).filter(Boolean);
+    if (app.offline || !ids.length) return;
+    void fetch('/api/enrich', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channels: ids }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j?.users && (users = j.users))
+      .catch(() => {});
+  });
 </script>
 
 <div class="landing">
@@ -74,7 +84,7 @@
         </span>
         <span class="pv-rows">
           {#each pv.top as r, i (r.login)}
-            <span class="pv-row"><span class="pv-n">{i + 1}</span><span class="pv-av" style:--h={i * 110 + 20}>{r.login[0].toUpperCase()}</span><span class="pv-name">{r.login}</span><span class="pv-meter"><span style:width="{(r.h / pv.top[0].h) * 100}%"></span></span><span class="pv-h">{n(r.h)} h</span></span>
+            <span class="pv-row"><span class="pv-n">{i + 1}</span>{#if users[r.id]?.avatar}<img class="pv-av" src={users[r.id].avatar} alt="" width="28" height="28" referrerpolicy="no-referrer" />{:else}<span class="pv-av" style:--h={i * 110 + 20}>{r.login[0].toUpperCase()}</span>{/if}<span class="pv-name">{users[r.id]?.displayName || r.login}</span><span class="pv-meter"><span style:width="{(r.h / pv.top[0].h) * 100}%"></span></span><span class="pv-h">{n(r.h)} h</span></span>
           {/each}
         </span>
       </button>

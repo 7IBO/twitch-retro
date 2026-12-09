@@ -200,7 +200,7 @@ kbd { font: 11px var(--mono); color: var(--muted); padding: 2px 6px; border-radi
 .pv-row { display: grid; grid-template-columns: 16px 28px 110px 1fr 56px; gap: 12px; align-items: center; height: 36px; font-size: 14px; }
 .pv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-n { color: var(--muted); font: 12px var(--mono); }
-.pv-av { width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--h) 22% 34%); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+.pv-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: hsl(var(--h) 22% 34%); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
 .pv-meter { height: 4px; background: var(--raised); border-radius: 2px; }
 .pv-meter span { display: block; height: 100%; background: var(--text-2); border-radius: 2px; }
 .pv-row:first-child .pv-meter span { background: var(--accent); }
