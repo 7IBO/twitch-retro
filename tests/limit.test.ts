@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 
 import { POST } from "../api/enrich"
 import { enrich } from "../server/enrich"
-import { INSTANCE_TWITCH_CALLS, VISITOR_CALLS } from "../server/limit"
+import { INSTANCE_TWITCH_CALLS, spender, tooMany, VISITOR_CALLS } from "../server/limit"
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -63,5 +63,58 @@ describe("API limits", () => {
     expect(calls.twitch - before).toBe(2)
     delete process.env.TWITCH_CLIENT_ID
     delete process.env.TWITCH_CLIENT_SECRET
+  })
+})
+
+describe("API limits, edge cases", () => {
+  const ask = (ip: string, body: object) =>
+    POST(new Request("https://twitchretro.7ibo.dev/api/enrich", { method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": ip } }))
+
+  test("addresses of one IPv6 /64 share a counter", () => {
+    const now = 5_000_000
+    const from = (ip: string) => new Request("https://twitchretro.7ibo.dev/api/img", { headers: { "x-forwarded-for": ip } })
+    expect(tooMany(from("2001:db8:1:2::1"), "v6", 2, now)).toBeNull()
+    expect(tooMany(from("2001:0db8:0001:0002:ffff::9"), "v6", 2, now)).toBeNull()
+    expect(tooMany(from("2001:db8:1:2:abcd::"), "v6", 2, now)?.status).toBe(429)
+    expect(tooMany(from("2001:db8:1:3::1"), "v6", 2, now)).toBeNull()
+  })
+
+  test("flooding the visitor counters does not reset the instance's Twitch cap", () => {
+    // Ten minutes ahead: a fresh window, whatever the tests above spent.
+    const now = Date.now() + 600_000
+    const req = (ip: string) => new Request("https://twitchretro.7ibo.dev/api/enrich", { headers: { "x-forwarded-for": ip } })
+    let granted = 0
+    for (let v = 0; granted < INSTANCE_TWITCH_CALLS + 10 && v < 10; v++) {
+      const spend = spender(req("192.0.2." + v), () => now)
+      for (let i = 0; i < VISITOR_CALLS.twitch; i++) if (spend("twitch")) granted++
+    }
+    expect(granted).toBe(INSTANCE_TWITCH_CALLS)
+    for (let i = 0; i < 10_001; i++) tooMany(req("2001:db8:" + (i % 65536).toString(16) + ":" + Math.floor(i / 65536) + "::1"), "flood", 1, now)
+    expect(spender(req("192.0.2.200"), () => now)("twitch")).toBe(false)
+  })
+})
+
+describe("Twitch's own count of the bucket", () => {
+  test("below the reserve, search and emotes give way while users still load", async () => {
+    const asked: string[] = []
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      const u = String(url)
+      if (u.startsWith("https://id.twitch.tv/")) return Response.json({ access_token: "t", expires_in: 3600 })
+      if (u.includes("api.twitch.tv")) {
+        asked.push(u.split("/helix/")[1].split("?")[0])
+        const headers = { "ratelimit-remaining": "100", "ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) }
+        if (u.includes("/users?")) return Response.json({ data: [{ id: "40000001", login: "a", display_name: "A", profile_image_url: "", broadcaster_type: "", created_at: "" }] }, { headers })
+        return Response.json({ data: [] }, { headers })
+      }
+      return Response.json({})
+    }) as unknown as typeof fetch
+    await enrich({ games: ["Not A Real Game 39999999"] }, keys)
+    asked.length = 0
+    const res = await enrich({ channels: ["40000001"], games: ["Not A Real Game 40000001"], emoteChannels: ["40000002"] }, keys)
+    expect(res.users["40000001"]?.login).toBe("a")
+    expect(asked).toContain("users")
+    expect(asked).toContain("games")
+    expect(asked).not.toContain("search/categories")
+    expect(asked).not.toContain("chat/emotes")
   })
 })

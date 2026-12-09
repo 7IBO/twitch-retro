@@ -45,7 +45,8 @@ never sent to a server.
   own `/api/enrich`, which asks Twitch, 7TV, BetterTTV and FrankerFaceZ and
   keeps nothing. A box on the landing page turns this off. To stop scripts
   abusing the API, each visitor's calls are counted for one minute under a
-  short hash of the IP, in memory only.
+  keyed hash of the IP (a secret key drawn at start, never saved), in
+  memory only.
 - The demo ("See the demo", or a link ending in `#/?demo`) opens a sample
   export from `public/demo/`, one per language: real public channels and
   games, a made-up viewer. It sends only those channels' public ids and game

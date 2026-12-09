@@ -102,16 +102,13 @@ without avatars, Twitch emotes or box art looked up by id.
   and 120 to `/api/img`, and at 500 Twitch calls and 3,000 emote provider
   calls a minute caused through enrich (the heaviest real first visit costs
   about 430 and 2,500, `tests/limit.test.ts`); each instance makes at most
-  700 Twitch calls a minute, under the app's bucket of about 800. All per
-  function instance, keyed by a short hash of the IP kept in memory for that
-  minute (the privacy policy says so). A call past a budget is skipped like
-  a failed one, so nothing wrong is cached.
+  700 Twitch calls a minute, and `server/enrich.ts` stops optional calls
+  (search, emotes, channel badges) when Twitch says fewer than 150 points
+  are left in the app's bucket. A visitor is an HMAC of its address (its
+  /64 for IPv6) with a key drawn at start, kept in memory about a minute
+  (the privacy policy says so). A skipped or failed call is never cached.
   Vercel's firewall rate limit is billed per request, so it is not used
   (settled on 9/12, Thibault can reopen it).
-- The built site carries a strict CSP (`vite.config.ts`): scripts from the
-  site only, images from the four CDNs, `connect-src 'self'`. `vercel.json`
-  adds the headers a meta tag cannot carry: HSTS, `frame-ancestors 'none'`,
-  `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 
 ## Data quirks of the Twitch export
 

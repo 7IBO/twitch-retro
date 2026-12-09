@@ -73,11 +73,30 @@ async function cached<T>(key: string, fn: () => Promise<T | undefined>): Promise
   return val;
 }
 
+/**
+ * What Twitch last said of the app's bucket, shared by every request of this
+ * instance. Twitch sends it with each answer, so it also counts what the
+ * other instances spent.
+ */
+const quota = { remaining: Infinity, resetAt: 0 };
+/** Below this many points left, only the calls a page needs first still go out. */
+const RESERVE = 150;
+
+function readQuota(r: Response) {
+  const remaining = Number(r.headers.get('ratelimit-remaining'));
+  const reset = Number(r.headers.get('ratelimit-reset'));
+  if (r.headers.has('ratelimit-remaining') && Number.isFinite(remaining)) quota.remaining = remaining;
+  if (Number.isFinite(reset) && reset > 0) quota.resetAt = reset * 1000;
+}
+
+const lowOnQuota = () => quota.remaining < RESERVE && Date.now() < quota.resetAt;
+
 // A slow, failing or malformed upstream gives null, so one provider never
 // turns the whole answer into a 500.
 async function getJson(url: string, init?: RequestInit): Promise<any> {
   try {
     const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+    if (url.startsWith('https://api.twitch.tv/')) readQuota(r);
     if (!r.ok) return null;
     return await r.json();
   } catch {
@@ -122,14 +141,45 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
 
   const tok = await appToken(env);
   if (!tok && env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET) throw new TwitchUnavailable();
-  const helix = async (path: string) => {
-    if (!tok || !spend('twitch')) return null;
-    return getJson('https://api.twitch.tv/helix/' + path, {
+  // Counts the calls skipped or failed during this request: an emote list
+  // loaded while it grew may lack a provider, so it is not cached.
+  let degraded = 0;
+  /** A Twitch call; `optional` ones (search, emotes, channel badges) give way when the app's bucket runs low. */
+  const helix = async (path: string, optional = false) => {
+    if (!tok) return null;
+    if ((optional && lowOnQuota()) || !spend('twitch')) {
+      degraded++;
+      return null;
+    }
+    const j = await getJson('https://api.twitch.tv/helix/' + path, {
       headers: { 'Client-Id': env.TWITCH_CLIENT_ID!, Authorization: 'Bearer ' + tok },
     });
+    if (!j) degraded++;
+    return j;
   };
+  const optionalHelix = (path: string) => helix(path, true);
 
-  const get = (url: string) => (spend('other') ? getJson(url) : Promise.resolve(null));
+  const get = (url: string) => {
+    if (spend('other')) return getJson(url);
+    degraded++;
+    return Promise.resolve(null);
+  };
+  /**
+   * An emote list from the cache, or loaded now. It is cached only when
+   * nothing was skipped or failed while it loaded, else a list without one
+   * provider would be served to everyone for six hours. A provider answering
+   * an unexpected shape loses the list, not the whole answer.
+   */
+  const emotesNow = async (key: string, load: () => Promise<Emote[] | undefined>): Promise<Emote[] | undefined> => {
+    const hit = fresh(key);
+    if (hit) return hit.val as Emote[];
+    const before = degraded;
+    const val = await load().catch(() => undefined);
+    if (val !== undefined && degraded === before) cache.set(key, { exp: Date.now() + TTL, val });
+    return val;
+  };
+  // Users answered without their language: in this answer only.
+  const uncached = new Map<string, unknown>();
 
   const res: EnrichResponse = { twitch: !!tok, missing: [], users: {}, games: {}, emotes: { global: [], channels: {} }, vods: {}, badges: {}, channelBadges: {} };
 
@@ -142,7 +192,9 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
         const [u, c] = await Promise.all([helix('users?' + q), helix('channels?' + q.replace(/id=/g, 'broadcaster_id='))]);
         const lang = new Map<string, string>((c?.data ?? []).map((x: any) => [x.broadcaster_id, x.broadcaster_language]));
         for (const x of u?.data ?? []) {
-          cache.set('u:' + x.id, {
+          // Without the channels' answer the language is unknown: answer, but do not cache.
+          const put = c ? (key: string, v: { exp: number; val: unknown }) => cache.set(key, v) : (key: string, v: { exp: number; val: unknown }) => uncached.set(key, v.val);
+          put('u:' + x.id, {
             exp: Date.now() + TTL,
             val: {
               login: x.login,
@@ -160,7 +212,7 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
       }),
     );
     for (const id of ids) {
-      const c = fresh('u:' + id);
+      const c = fresh('u:' + id) ?? (uncached.has('u:' + id) ? { val: uncached.get('u:' + id) } : undefined);
       if (c?.val) res.users[id] = c.val as EnrichResponse['users'][string];
       else if (c) res.missing.push(id);
     }
@@ -189,7 +241,7 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
     const notFound = missing.filter((n) => answered.has(n) && !fresh('g:' + n.toLowerCase())).slice(0, 60);
     await Promise.all(
       notFound.map(async (n) => {
-        const j = await helix('search/categories?first=10&query=' + encodeURIComponent(n));
+        const j = await optionalHelix('search/categories?first=10&query=' + encodeURIComponent(n));
         if (!j) return;
         const hit = (j?.data ?? []).find((g: any) => norm(g.name) === norm(n));
         let val: EnrichResponse['games'][string] = hit
@@ -215,9 +267,8 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
   const emotesTask = (async () => {
     if (!emoteIds.length && !input.emoteChannels) return;
     const [g, ...per] = await Promise.all([
-      // A provider answering an unexpected shape loses its emotes, not the whole answer.
-      cached('e:global', () => globalEmotes(helix, get).catch(() => undefined)),
-      ...emoteIds.map((id) => cached('e:' + id + (tok ? ':t' : ''), () => channelEmotes(id, helix, get).catch(() => undefined))),
+      emotesNow('e:global', () => globalEmotes(optionalHelix, get)),
+      ...emoteIds.map((id) => emotesNow('e:' + id + (tok ? ':t' : ''), () => channelEmotes(id, optionalHelix, get))),
     ]);
     res.emotes.global = g ?? [];
     emoteIds.forEach((id, i) => (res.emotes.channels[id] = per[i] ?? []));
@@ -256,7 +307,7 @@ export async function enrich(input: EnrichRequest, env: Env, spend: Spend = () =
     if (input.badges) res.badges = (await cached('b:global', async () => readBadges(await helix('chat/badges/global')))) ?? {};
     await Promise.all(
       badgeIds.map(async (id) => {
-        res.channelBadges[id] = (await cached('b:' + id, async () => readBadges(await helix('chat/badges?broadcaster_id=' + id)))) ?? {};
+        res.channelBadges[id] = (await cached('b:' + id, async () => readBadges(await optionalHelix('chat/badges?broadcaster_id=' + id)))) ?? {};
       }),
     );
   })();
