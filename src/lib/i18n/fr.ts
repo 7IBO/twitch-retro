@@ -340,7 +340,6 @@ export const FR: Record<string, string> = {
   "under 1": "moins d'1",
   "Opening the demo": "Ouverture de la démo",
   "The demo could not be loaded. Check your connection and try again.": "La démo n'a pas pu se charger. Vérifie ta connexion et réessaie.",
-  "demo": "démo",
   "Use my export": "Utiliser mon export",
   "Leave the demo": "Quitter la démo",
   "See the demo": "Voir la démo",

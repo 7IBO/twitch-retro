@@ -569,7 +569,6 @@ button.combo-icon:hover { background: var(--raised); color: var(--text); }
 
 /* ---------- demo ---------- */
 .btn.demo-cta { margin-top: 12px; }
-.brand-demo { margin-left: 2px; font: 400 12px var(--mono); color: var(--accent); }
 .demobar { display: flex; align-items: center; gap: 16px; padding: 10px 32px; border-bottom: 1px solid var(--line); background: var(--bg-deep); }
 .demo-note { margin: 0; font-size: 13px; color: var(--muted); }
 .demo-note strong { color: var(--text); font-weight: 500; margin-right: 4px; }

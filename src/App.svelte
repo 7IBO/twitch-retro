@@ -67,7 +67,7 @@
 {:else}
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro{#if app.demo}<span class="brand-demo">{t('demo')}</span>{/if}</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro</div>
       <Search pages={NAV.map((x) => ({ path: x.path, label: t(x.label) }))} />
       <nav class="nav" aria-label="Sections" use:slide>
         {#each NAV as item (item.path)}
