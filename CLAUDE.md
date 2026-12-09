@@ -99,8 +99,13 @@ without avatars, Twitch emotes or box art looked up by id.
   deleted by "Change export"); preferences in `localStorage`. Nothing on a
   server. `/api/enrich` keeps an in-process cache of Twitch's public answers.
 - `server/limit.ts` caps each visitor at 40 calls a minute to `/api/enrich`
-  and 120 to `/api/img`, per function instance, keyed by a short hash of
-  the IP kept in memory for that minute (the privacy policy says so).
+  and 120 to `/api/img`, and at 500 Twitch calls and 3,000 emote provider
+  calls a minute caused through enrich (the heaviest real first visit costs
+  about 430 and 2,500, `tests/limit.test.ts`); each instance makes at most
+  700 Twitch calls a minute, under the app's bucket of about 800. All per
+  function instance, keyed by a short hash of the IP kept in memory for that
+  minute (the privacy policy says so). A call past a budget is skipped like
+  a failed one, so nothing wrong is cached.
   Vercel's firewall rate limit is billed per request, so it is not used
   (settled on 9/12, Thibault can reopen it).
 - The built site carries a strict CSP (`vite.config.ts`): scripts from the
