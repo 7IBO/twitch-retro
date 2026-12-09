@@ -31,6 +31,27 @@ const csp = (): Plugin => ({
     html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 });
 
+// The fonts are only requested once the CSS is parsed, so after a hard reload
+// the page first paints in the fallback font. Preloading the two Latin files
+// every page uses starts them with the HTML.
+const PRELOAD_FONTS = [/\/inter-latin-wght-normal-[\w-]+\.woff2$/, /\/jetbrains-mono-latin-400-normal-[\w-]+\.woff2$/];
+
+const preloadFonts = (): Plugin => ({
+  name: 'preload-fonts',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, ctx) => {
+      const files = Object.keys(ctx.bundle ?? {}).map((f) => `/${f}`);
+      const links = PRELOAD_FONTS.map((re) => files.find((f) => re.test(f)))
+        .filter((f): f is string => !!f)
+        .map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`);
+      if (links.length !== PRELOAD_FONTS.length) throw new Error('preload-fonts: a font file is missing from the bundle');
+      return html.replace('</title>', `</title>\n    ${links.join('\n    ')}`);
+    },
+  },
+});
+
 /** Serves /api/enrich in dev and preview, like the Vercel function does in production. */
 const api = (env: Record<string, string>): Plugin => {
   const handler = async (req: any, res: any, next: () => void) => {
@@ -61,6 +82,6 @@ const api = (env: Record<string, string>): Plugin => {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), csp(), api(loadEnv(mode, process.cwd(), 'TWITCH_'))],
+  plugins: [svelte(), csp(), preloadFonts(), api(loadEnv(mode, process.cwd(), 'TWITCH_'))],
   worker: { format: 'es' },
 }));
