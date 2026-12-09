@@ -91,3 +91,10 @@ backups and scheduled jobs do not apply while that holds.
 - `review-product` is still the socle's model, not yet rewritten with this
   app's criteria (privacy of the export, the violet accent, the two
   languages).
+- `main` has no branch rule: nobody else can push to it, but a force push
+  or a deletion is not refused. A ruleset (no force push, no deletion) is
+  his gesture in the repository settings.
+- The commits up to 9/12/2026 carry his personal address as author, not
+  the noreply one. Rewriting a public `main` is not worth it (copies and
+  forks keep the old history); the GitHub setting that keeps the address
+  private and blocks a push exposing it is his gesture.

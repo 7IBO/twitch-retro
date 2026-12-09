@@ -50,7 +50,8 @@ Everything in the repository is in English, but the French texts of
   - `api/enrich.ts` (`server/enrich.ts`): avatars, current logins, box art by
     id, VOD titles, chat badges, emotes from Twitch, 7TV, BTTV and FFZ.
   - `api/img.ts` (`server/img.ts`): image relay for the share card only
-    (BTTV's CDN has no CORS header).
+    (BTTV's CDN has no CORS header). Raster images only, never SVG, sent
+    with `nosniff` and a sandbox CSP.
 - Fonts are self-hosted (`@fontsource`), no third-party script.
 
 ```sh
@@ -98,7 +99,9 @@ without avatars, Twitch emotes or box art looked up by id.
   deleted by "Change export"); preferences in `localStorage`. Nothing on a
   server. `/api/enrich` keeps an in-process cache of Twitch's public answers.
 - The built site carries a strict CSP (`vite.config.ts`): scripts from the
-  site only, images from the four CDNs, `connect-src 'self'`.
+  site only, images from the four CDNs, `connect-src 'self'`. `vercel.json`
+  adds the headers a meta tag cannot carry: HSTS, `frame-ancestors 'none'`,
+  `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 
 ## Data quirks of the Twitch export
 
@@ -129,7 +132,8 @@ without avatars, Twitch emotes or box art looked up by id.
 | `server/`, `api/` | Enrichment, image relay, and `server/guard.ts` (403 for pages of other sites) |
 | `src/lib/site.ts` | Site name, host and public contact |
 | `scripts/demo/` | Demo exports: `personas.ts` (one viewer per language, real channels), `generate.ts` (seeded, writes `public/demo/<lang>.zip` and `src/lib/demo-preview.ts`), `ids.ts` (channel ids into `channels.json`, needs the Twitch keys) |
-| `tests/` | Bun tests of the CSV reader and the API guards |
+| `tests/` | Bun tests of the CSV reader, the demo exports and the API (guards, relay, failing upstream) |
+| `docs/screenshots/` | README screenshots, taken in English from the live demo at 1280 px |
 | `scripts/` | Copied checks: attribution, dashes, copy, ids |
 
 ## Conventions

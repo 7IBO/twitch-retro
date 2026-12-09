@@ -2,14 +2,25 @@
 
 An all-time Twitch retrospective built from the data export Twitch sends
 you (the `request-*.zip` file), in French and English. Live at
-[twitchretro.7ibo.dev](https://twitchretro.7ibo.dev).
+[twitchretro.7ibo.dev](https://twitchretro.7ibo.dev), with a
+[demo](https://twitchretro.7ibo.dev/#/?demo) that needs no export.
 
-![The landing page, with made-up data](public/og.png)
+![Overview of the demo: hours per year, top streamers and categories](docs/screenshots/overview.png)
 
 Every year since your first stream: hours watched, streamers, categories, a
 calendar, chat and emotes (Twitch, 7TV, BetterTTV, FrankerFaceZ), follows,
 subs and ads, your own channel, and PNG cards to share. Filters by year and
 month, a page per streamer and per category.
+
+| A streamer | Chat and emotes |
+|---|---|
+| ![A streamer's page in the demo](docs/screenshots/streamer.png) | ![Chat and emotes in the demo](docs/screenshots/chat.png) |
+| **Cards to share** | **The landing page** |
+| ![Share cards in the demo](docs/screenshots/share.png) | ![The landing page, in three steps](docs/screenshots/landing.png) |
+
+The screenshots come from the demo: real public channels and games, a
+made-up viewer. The landing page explains in three steps how to ask Twitch
+for the export, which takes a few days to arrive.
 
 Not affiliated with Twitch.
 
@@ -41,7 +52,9 @@ never sent to a server.
   unless images are turned off.
 - The built site carries a Content Security Policy that forbids any network
   call except its own API and images from the public CDNs of Twitch, 7TV,
-  BetterTTV and FrankerFaceZ. No cookie, no analytics.
+  BetterTTV and FrankerFaceZ, and `vercel.json` adds the usual security
+  headers (HSTS, no framing, nosniff, no referrer). No cookie, no
+  analytics.
 
 The full policy is on the site, under "Privacy".
 
@@ -70,7 +83,9 @@ in `api/` are written for Vercel and take the same two variables.
 Svelte 5 and Vite, no framework router (hash routes), `fflate` to unzip in a
 Web Worker. `CLAUDE.md` describes the code, the quirks of the Twitch export
 and the conventions; `docs/` holds the design direction and the rules the
-repository follows.
+repository follows. The demo exports in `public/demo/` are written by
+`scripts/demo/generate.ts` from the personas in `scripts/demo/personas.ts`
+(`bun scripts/demo/generate.ts`; the tests check the archives match).
 
 ## Contributing
 
