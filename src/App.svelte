@@ -19,6 +19,7 @@
   import Channel from './pages/Channel.svelte';
   import Share from './pages/Share.svelte';
   import Legal from './pages/Legal.svelte';
+  import DemoPicker from './components/DemoPicker.svelte';
   import { LayoutGrid, Users, Gamepad2, CalendarDays, MessageSquare, Heart, Gift, Radio, Share2 } from '@lucide/svelte';
 
   const NAV = [
@@ -63,7 +64,7 @@
 {:else}
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro{#if app.demo}<span class="brand-demo">{t('demo')}</span>{/if}</div>
       <Search pages={NAV.map((x) => ({ path: x.path, label: t(x.label) }))} />
       <nav class="nav" aria-label="Sections" use:slide>
         {#each NAV as item (item.path)}
@@ -79,12 +80,19 @@
           {#if app.offline}{t('Offline mode.')}{:else if app.enrichState === 'loading'}{t('Loading images…')}{:else if app.enrichState === 'failed'}{t('Images unavailable.')}{/if}
         </p>
         {#if app.storedUntil}<p class="muted small">{t('Kept in this browser until {date}.', { date: date(app.storedUntil) })}</p>{/if}
-        <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{t('Change export')}</button>
+        <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{app.demo ? t('Leave the demo') : t('Change export')}</button>
         <LangSwitch />
       </div>
     </aside>
 
     <div class="main">
+      {#if app.demo}
+        <div class="demobar">
+          <p class="demo-note"><strong>{t('Demo, made-up data')}</strong> <span>{t('These streamers do not exist.')}</span></p>
+          <DemoPicker />
+          <button class="btn small primary demo-own" onclick={() => app.reset()}>{t('Use my export')}</button>
+        </div>
+      {/if}
       <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
         <button class:on={app.year === null} onclick={() => (app.setYear(null))}>{t('All')}</button>
         {#each years as y (y)}

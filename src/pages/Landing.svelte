@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state.svelte';
-  import { Upload, Lock, ImageIcon, Clock } from '@lucide/svelte';
+  import { Upload, Lock, ImageIcon, Clock, Play } from '@lucide/svelte';
+  import { DEMOS } from '../lib/demo';
   import { t } from '../lib/i18n/index.svelte';
   import LangSwitch from '../components/LangSwitch.svelte';
 
@@ -34,7 +35,7 @@
       <p class="lead">{t('Drop the data export Twitch sends you. Get back your hours, streamers, categories, chat and emotes, year by year.')}</p>
 
       {#if app.loading}
-        <div class="drop busy" aria-live="polite"><span>{t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+        <div class="drop busy" aria-live="polite"><span>{app.demo ? t('Opening the demo') : t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
       {:else}
         <button
           class="drop"
@@ -50,6 +51,10 @@
         <input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={(e) => pick(e.currentTarget.files?.[0])} />
       {/if}
       {#if app.error}<p class="error">{app.error}</p>{/if}
+      <div class="demo-cta">
+        <button class="btn" onclick={() => app.loadDemo(DEMOS[0].login)} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See a demo')}</button>
+        <span>{t('No export yet: browse five made-up streamers.')}</span>
+      </div>
 
       <label class="toggle">
         <input type="checkbox" checked={!app.offline} onchange={(e) => app.setOffline(!e.currentTarget.checked)} />
@@ -82,7 +87,7 @@
           {/each}
         </ol>
       </div>
-      <figcaption>{t('Sample with made-up data')}</figcaption>
+      <figcaption>{t('Sample with made-up data.')} <button class="link" onclick={() => app.loadDemo(DEMOS[0].login)}>{t('Open the full demo')}</button></figcaption>
     </figure>
   </main>
 

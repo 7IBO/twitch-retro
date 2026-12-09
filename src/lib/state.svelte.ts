@@ -142,6 +142,8 @@ class AppState {
   offline = $state(readOffline());
   enrich = $state.raw<EnrichResponse | null>(null);
   enrichState = $state<'idle' | 'loading' | 'done' | 'failed'>('idle');
+  /** Login of the made-up streamer shown, or null for a real export. */
+  demo = $state<string | null>(null);
 
   stats: Stats | null = $derived(this.data ? compute(this.data, this.year, this.month) : null);
   /** Per-channel rows, totals and all-time ranks, built once per export. */
@@ -170,6 +172,13 @@ class AppState {
       const target = (a.getAttribute('href') ?? '').split('?')[0];
       if (target === location.hash.split('?')[0]) scrollTo({ top: 0, behavior: 'smooth' });
     });
+    // A link with ?demo=<login> opens that made-up streamer directly.
+    const asked = /[?&]demo=([a-z0-9_]+)/.exec(location.hash)?.[1];
+    if (asked) {
+      this.booting = false;
+      void this.loadDemo(asked);
+      return;
+    }
     void readExport().then((saved) => {
       if (saved && !this.data && !this.loading) {
         this.storedUntil = saved.savedAt + KEEP_DAYS * 86400000;
@@ -260,7 +269,25 @@ class AppState {
     worker.postMessage(buf, [buf]);
   }
 
+  /** Opens a made-up export from public/demo; nothing is kept in the browser. */
+  async loadDemo(login: string) {
+    this.error = null;
+    this.loading = 'Lecture du fichier';
+    this.demo = login;
+    try {
+      const r = await fetch(`/demo/${login}.zip`);
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      await this.load(new File([blob], login + '.zip'), false);
+    } catch {
+      this.loading = null;
+      this.demo = null;
+      this.error = t('The demo could not be loaded. Check your connection and try again.');
+    }
+  }
+
   reset() {
+    this.demo = null;
     void clearExport();
     this.storedUntil = null;
     this.year = null;
@@ -296,12 +323,14 @@ class AppState {
       .filter((id): id is string => !!id && /^\d+$/.test(id))
       .slice(0, 40);
     const games = all.games.slice(0, 400).map((g) => d.games[g.game].name);
+    // Demo ids are invented and may belong to real accounts: only game names go out.
+    if (this.demo) ids.clear(), emoteIds.length = 0, emoteChannels.length = 0, badgeChannels.length = 0;
     this.enrichState = 'loading';
     try {
       const r = await fetch('/api/enrich', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channels: [...ids], games, emoteChannels, vods: d.watchedVods.slice(0, 1000).map((v) => v.id), badges: true, badgeChannels }),
+        body: JSON.stringify({ channels: [...ids], games, emoteChannels, vods: this.demo ? [] : d.watchedVods.slice(0, 1000).map((v) => v.id), badges: true, badgeChannels }),
       });
       if (!r.ok) throw new Error(String(r.status));
       if (this.data !== d) return;
@@ -331,7 +360,7 @@ class AppState {
 
   /** Called by Avatar and BoxArt when they have nothing to show yet. */
   want(kind: 'user' | 'game', key: string) {
-    if (this.offline || !this.enrich?.twitch || this.asked.has(kind + key)) return;
+    if (this.offline || !this.enrich?.twitch || this.asked.has(kind + key) || (this.demo && kind === 'user')) return;
     this.asked.add(kind + key);
     (kind === 'user' ? this.wantedUsers : this.wantedGames).add(key);
     this.timer ??= setTimeout(() => void this.flushWanted(), 150);
