@@ -1,7 +1,7 @@
 # Reference design: Twitch Retro
 
-Method (boards, proposals, approval, recapture): `docs/regles.md` in this
-repository, part on the reference design. Here, only the links and this
+Method (boards, proposals, approval, recapture): the common kit,
+`socle:rules`, reference design. Here, only the links and this
 app's state.
 
 ## Direction
@@ -36,11 +36,11 @@ No board yet. Interface folders to compare: `src/pages/`,
 
 ## Rule for this app
 
-"Large changes only" (the shared rule, written in `docs/regles.md`).
+"Large changes only" (the shared rule, `socle:rules`, reference design).
 
 ## Pages and states
 
-States from `docs/regles.md` (part on the interface); "n/a" when a state
+States from `socle:rules` (interface); "n/a" when a state
 does not exist for the page. Observed by hand on the sample export, in
 French and English, at 390 and 1280 px, on 27/11/2026: no board, capture
 or automated test backs this table yet.

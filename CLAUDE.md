@@ -7,10 +7,10 @@ follows, subs and ads, the user's own channel, and shareable PNG cards. French
 and English.
 
 This file and `docs/` hold everything needed to work on the app. The shared
-rules come from 7IBO/socle, copied into `docs/regles.md`; reading the socle is
-never required. That file stays a word-for-word copy, in the socle's French,
-so that it can be compared with the socle when it changes; everything else in
-the repository is in English.
+rules come with the common kit, a plugin of Thibault's Claude account
+(`socle:rules`, `socle:traps`); what is Twitch Retro's own in them (what
+waits for Thibault, keys, CI, its gaps) is the memo `docs/regles.md`.
+Everything in the repository is in English.
 
 ## Rules that are not discussed
 
@@ -151,7 +151,7 @@ the same pages. SEO lives in `index.html` and `public/` (Open Graph image
 - PR in draft from the first push, template in
   `.github/pull_request_template.md`, reviewers in `.claude/agents/`, marked
   ready once. CI runs on ready PRs only, in one job.
-- Details: `docs/regles.md`.
+- Details: `docs/regles.md` and `socle:rules`.
 
 ## Deployment
 

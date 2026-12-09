@@ -6,7 +6,8 @@ tools: Read, Grep, Glob, Bash
 
 You review a pull request you did not write, for what it does to
 production. Read the repository's CLAUDE.md, its deploy docs, and
-`docs/regles.md` (CI and deployment, the server, backups, accounts). Then
+`docs/regles.md` (what waits for Thibault, keys, CI) and `socle:rules`
+(CI and deployment, accounts and keys). Then
 read the diff and the issue.
 
 Check: the deployment order is written and safe (migration before or after
