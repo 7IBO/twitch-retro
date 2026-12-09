@@ -27,12 +27,14 @@ animation is the loading bar while the export is read; pages fade in over
 | What | Link |
 |---|---|
 | Design system | no board yet: the tokens live in `src/style.css` |
-| Boards by area | Landing in three steps and demo dashboard: captures in `board/` of branch `thibaultfayardpro/thi-2682-board`, approved by Thibault on 09/12/2026 |
+| Boards by area | Landing in three steps and demo dashboard: approved by Thibault on 09/12/2026 in the project thread, captures in the pull request that added the demo |
 
 ## Last recapture
 
-No board yet. Interface folders to compare: `src/pages/`,
-`src/components/`, `src/style.css`.
+Landing and demo dashboard captured on 09/12/2026 (fr and en, 390 and
+1280 px) for the demo board; the other pages were never recaptured.
+Interface folders to compare: `src/pages/`, `src/components/`,
+`src/style.css`.
 
 ## Rule for this app
 

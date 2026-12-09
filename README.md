@@ -33,10 +33,12 @@ never sent to a server.
   followed or chatted in, game names and watched VOD ids go to the site's
   own `/api/enrich`, which asks Twitch, 7TV, BetterTTV and FrankerFaceZ and
   keeps nothing. A box on the landing page turns this off.
-- The demo ("See the demo", or a link ending in `?demo`) opens a sample
+- The demo ("See the demo", or a link ending in `#/?demo`) opens a sample
   export from `public/demo/`, one per language: real public channels and
   games, a made-up viewer. It sends only those channels' public ids and game
-  names, never its invented VOD ids, and is never stored.
+  names, never its invented VOD ids, and is never stored. The landing page's
+  preview asks `/api/enrich` for the avatars of its three public channels,
+  unless images are turned off.
 - The built site carries a Content Security Policy that forbids any network
   call except its own API and images from the public CDNs of Twitch, 7TV,
   BetterTTV and FrankerFaceZ. No cookie, no analytics.

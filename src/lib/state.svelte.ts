@@ -139,6 +139,8 @@ class AppState {
   }
   loading = $state<string | null>(null);
   error = $state<string | null>(null);
+  /** An error while opening the demo, shown next to its button rather than at the zip. */
+  demoError = $state<string | null>(null);
   offline = $state(readOffline());
   enrich = $state.raw<EnrichResponse | null>(null);
   enrichState = $state<'idle' | 'loading' | 'done' | 'failed'>('idle');
@@ -226,17 +228,28 @@ class AppState {
     }
   }
 
-  async load(file: File, save = this.remember) {
+  /** A failed read: a failed demo goes back to the landing page, so its made-up data is never left without its label. */
+  private failed(message: string) {
+    this.loading = null;
+    this.booting = false;
+    if (this.demo) {
+      this.demo = null;
+      this.data = null;
+      this.demoError = message;
+    } else this.error = message;
+  }
+
+  async load(file: File, save = this.remember, demo: Lang | null = null) {
     this.error = null;
+    this.demoError = null;
+    this.demo = demo;
     if (save) void saveExport(file).then((at) => (this.storedUntil = at === null ? null : at + KEEP_DAYS * 86400000));
     this.loading = 'Lecture du fichier';
     let buf: ArrayBuffer;
     try {
       buf = await file.arrayBuffer();
     } catch {
-      this.loading = null;
-      this.booting = false;
-      this.error = t('The file could not be read. If it is still downloading, wait for it to finish and try again.');
+      this.failed(t('The file could not be read. If it is still downloading, wait for it to finish and try again.'));
       return;
     }
     const worker = new ParseWorker();
@@ -245,10 +258,10 @@ class AppState {
       if (m.type === 'progress') this.loading = m.step;
       else {
         worker.terminate();
-        this.loading = null;
-        this.booting = false;
-        if (m.type === 'error') this.error = t(m.message);
+        if (m.type === 'error') this.failed(t(m.message));
         else {
+          this.loading = null;
+          this.booting = false;
           this.enrich = null;
           this.data = m.data;
           // Keep the page and year from the URL (reload, shared link); drop an unknown year.
@@ -260,11 +273,9 @@ class AppState {
     };
     worker.onerror = (e) => {
       worker.terminate();
-      this.loading = null;
-      this.booting = false;
       // An empty message usually means the worker script itself failed to load,
       // for example after the site was updated while the page stayed open.
-      this.error = e.message || t('The site was updated while the page was open. Reload the page and try again.');
+      this.failed(e.message || t('The site was updated while the page was open. Reload the page and try again.'));
     };
     worker.postMessage(buf, [buf]);
   }
@@ -272,17 +283,16 @@ class AppState {
   /** Opens the demo export of the site's language (public/demo); nothing is kept in the browser. */
   async loadDemo(lang: Lang = i18n.lang) {
     this.error = null;
+    this.demoError = null;
     this.loading = 'Lecture du fichier';
     this.demo = lang;
     try {
       const r = await fetch(`/demo/${lang}.zip`);
       if (!r.ok) throw new Error(String(r.status));
       const blob = await r.blob();
-      await this.load(new File([blob], 'demo-' + lang + '.zip'), false);
+      await this.load(new File([blob], 'demo-' + lang + '.zip'), false, lang);
     } catch {
-      this.loading = null;
-      this.demo = null;
-      this.error = t('The demo could not be loaded. Check your connection and try again.');
+      this.failed(t('The demo could not be loaded. Check your connection and try again.'));
     }
   }
 

@@ -100,7 +100,7 @@
           « Voir la démo » ouvre un export d'exemple, livré avec le site : les chaînes et les jeux sont réels, le
           spectateur, ses heures et ses messages sont inventés. Pour ses images, seuls les identifiants publics de
           ces chaînes et les noms des jeux partent vers notre serveur, comme pour les trois avatars de l'aperçu de
-          l'accueil. Rien de vous n'est envoyé, et la démo n'est jamais gardée dans le navigateur.
+          l'accueil. Rien qui vous concerne n'est envoyé, et la démo n'est jamais gardée dans le navigateur.
         </p>
         <h2>Les images</h2>
         <p>

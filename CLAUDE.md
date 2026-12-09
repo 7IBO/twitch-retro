@@ -84,7 +84,8 @@ without avatars, Twitch emotes or box art looked up by id.
   to `/api/img`. These ids are part of the user's history, so the landing
   page says so, and its toggle "Load avatars, box art and emotes" (the
   `offline` flag in `src/lib/state.svelte.ts`) turns all of it off. The zip
-  itself never leaves the browser.
+  itself never leaves the browser. The landing page's preview sends only
+  the public ids of the demo's three top channels, unless images are off.
 - The demo (`app.loadDemo`, `?demo` in the hash) loads `public/demo/<lang>.zip`
   through the same worker, following the site's language. The viewer is
   made up, the channels and games are real. Its invented VOD ids are never

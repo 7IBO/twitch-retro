@@ -44,7 +44,7 @@
           <span class="step-n">1</span>
           <div class="step-body">
             <p class="step-title">{t('Request your data from Twitch')}</p>
-            <p class="step-text">{t('Twitch sends it by e-mail, often after a few days, sometimes weeks.')}</p>
+            <p class="step-text">{t('In Security and Privacy, press “Download your data”. Twitch sends it by e-mail, often after a few days, sometimes weeks.')}</p>
             <a class="btn" href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Open Twitch settings')}<ExternalLink size={14} strokeWidth={1.5} /></a>
           </div>
         </li>
@@ -52,15 +52,20 @@
           <span class="step-n">2</span>
           <div class="step-body">
             <p class="step-title">{t('Meanwhile, see what it looks like')}</p>
-            <button class="btn primary" onclick={() => app.loadDemo()} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See the demo')}</button>
+            {#if app.loading && app.demo}
+              <div class="demo-busy" aria-live="polite"><span>{t('Opening the demo')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+            {:else}
+              <button class="btn primary" onclick={() => app.loadDemo()} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See the demo')}</button>
+            {/if}
+            {#if app.demoError}<p class="error">{app.demoError}</p>{/if}
           </div>
         </li>
         <li>
           <span class="step-n">3</span>
           <div class="step-body">
             <p class="step-title">{t('Got the zip? Drop it here')}</p>
-            {#if app.loading}
-              <div class="drop busy" aria-live="polite"><span>{app.demo ? t('Opening the demo') : t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+            {#if app.loading && !app.demo}
+              <div class="drop busy" aria-live="polite"><span>{t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
             {:else}
               <button
                 class="drop"
@@ -84,7 +89,7 @@
               <input type="checkbox" checked={app.remember} onchange={(e) => app.setRemember(e.currentTarget.checked)} />
               <span>{t('Keep the export in this browser for 30 days')}</span>
             </label>
-            <p class="step-note"><Lock size={14} strokeWidth={1.5} />{t('The zip is read in your browser. For images, only channel and VOD ids and game names go to our server.')}</p>
+            <p class="step-note"><Lock size={14} strokeWidth={1.5} />{t('The zip is read in your browser. For images, only channel and VOD ids and game names go to our server: untick the first box and nothing leaves.')}</p>
           </div>
         </li>
       </ol>
@@ -105,7 +110,7 @@
           {/each}
         </span>
       </button>
-      <figcaption>{t('Demo data.')} <span class="pv-open">{t('Click to open the demo')}</span></figcaption>
+      <figcaption>{t('Demo data.')}</figcaption>
     </figure>
   </main>
 

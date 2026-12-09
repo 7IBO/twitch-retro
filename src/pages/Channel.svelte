@@ -91,7 +91,8 @@
       <tbody>
         {#each vods as v (v.id)}
           <tr>
-            <td><a href="https://www.twitch.tv/videos/{v.id}" target="_blank" rel="noopener noreferrer">{v.title || t('Untitled')}</a></td>
+            <!-- The demo's VOD ids are invented: a link could open a stranger's real video. -->
+            <td>{#if app.demo}{v.title || t('Untitled')}{:else}<a href="https://www.twitch.tv/videos/{v.id}" target="_blank" rel="noopener noreferrer">{v.title || t('Untitled')}</a>{/if}</td>
             <td>{date(v.ts)}</td>
             <td class="num">{mins(v.seconds)}</td>
             <td>{app.gameName(v.game)}</td>
