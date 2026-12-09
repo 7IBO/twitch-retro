@@ -46,6 +46,8 @@ backups and scheduled jobs do not apply while that holds.
   as a pause, no credit to an AI assistant in a commit, a branch or a
   pull request; one pull request per issue, opened as a draft and marked
   ready once.
+- `main` is held by a GitHub ruleset: no deletion, no force push, a
+  pull request and the CI before a merge.
 - Author `Thibault <71017357+7IBO@users.noreply.github.com>`.
   `scripts/commit-message.ts` (hook `commit-msg` and CI) refuses a credit
   to an AI, a `claude/…` branch and a message outside
@@ -91,6 +93,3 @@ backups and scheduled jobs do not apply while that holds.
 - `review-product` is still the socle's model, not yet rewritten with this
   app's criteria (privacy of the export, the violet accent, the two
   languages).
-- `main` has no branch rule: nobody else can push to it, but a force push
-  or a deletion is not refused. A ruleset (no force push, no deletion) is
-  his gesture in the repository settings.
