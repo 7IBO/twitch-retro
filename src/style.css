@@ -192,11 +192,11 @@ kbd { font: 11px var(--mono); color: var(--muted); padding: 2px 6px; border-radi
 .pv-years { font-family: var(--mono); font-size: 12px; }
 .pv-figure { margin-top: 20px; color: var(--text-2); font-size: 16px; }
 .pv-big { font-size: 44px; color: var(--text); font-weight: 500; letter-spacing: -0.02em; margin-right: 6px; font-variant-numeric: tabular-nums; }
-.pv-bars { display: flex; align-items: flex-end; gap: 8px; height: 160px; margin-top: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.pv-bars { display: flex; align-items: flex-end; gap: 8px; height: 140px; margin: 24px 0 20px; border-bottom: 1px solid var(--line); }
 .pv-bar { flex: 1; background: var(--raised-2); border-radius: 4px 4px 2px 2px; position: relative; }
 .pv-bar.hi { background: var(--accent); }
 .pv-bar i { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font: 400 11px var(--mono); color: var(--muted); font-style: normal; }
-.pv-rows { margin-top: 28px; display: grid; gap: 4px; }
+.pv-rows { margin-top: 44px; display: grid; gap: 4px; }
 .pv-row { display: grid; grid-template-columns: 16px 28px 110px 1fr 56px; gap: 12px; align-items: center; height: 36px; font-size: 14px; }
 .pv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-n { color: var(--muted); font: 12px var(--mono); }
@@ -568,6 +568,16 @@ button.combo-icon:hover { background: var(--raised); color: var(--text); }
 }
 
 /* ---------- demo ---------- */
-.btn.demo-cta { margin-top: 12px; }
+.steps { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 24px; max-width: 480px; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; }
+.step-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 500 12px var(--mono); color: var(--text-2); background: var(--raised); }
+.step-body { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.step-title { margin: 2px 0 0; font-weight: 500; color: var(--text); }
+.step-text { margin: -4px 0 0; color: var(--muted); font-size: 14px; }
+.step-body .drop { margin-top: 0; }
+.step-body .toggle { margin-top: 0; }
+.step-body .toggle + .toggle { margin-top: -4px; }
+.step-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 13px; line-height: 20px; }
+.step-note svg { flex: none; margin-top: 3px; }
 .demo-pin { display: flex; align-items: center; gap: 12px; flex: none; }
 .demo-note { font-size: 13px; color: var(--muted); white-space: nowrap; }

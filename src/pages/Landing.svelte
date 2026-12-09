@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from '../lib/state.svelte';
-  import { Upload, Lock, Clock, Play } from '@lucide/svelte';
+  import { Upload, Lock, Play, ExternalLink } from '@lucide/svelte';
   import { DEMO_PREVIEW } from '../lib/demo-preview';
   import { i18n } from '../lib/i18n/index.svelte';
   import { n } from '../lib/format';
@@ -37,40 +37,57 @@
   <main class="hero">
     <div class="hero-text">
       <h1>{t('All your Twitch years, since your very first stream')}</h1>
-      <p class="lead">{t('Drop your Twitch data export and get back your hours, streamers and chat, year by year.')}</p>
+      <p class="lead">{t('Your hours, streamers and chat, year by year, from the data Twitch keeps on you.')}</p>
 
-      {#if app.loading}
-        <div class="drop busy" aria-live="polite"><span>{app.demo ? t('Opening the demo') : t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
-      {:else}
-        <button
-          class="drop"
-          class:over
-          onclick={() => input?.click()}
-          ondragover={(e) => { e.preventDefault(); over = true; }}
-          ondragleave={() => (over = false)}
-          ondrop={(e) => { e.preventDefault(); over = false; pick(e.dataTransfer?.files[0]); }}
-        >
-          <Upload size={18} strokeWidth={1.5} />
-          <span><strong>{t('Choose the .zip file')}</strong> {t('or drop it here')}</span>
-        </button>
-        <input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={(e) => pick(e.currentTarget.files?.[0])} />
-      {/if}
-      {#if app.error}<p class="error">{app.error}</p>{/if}
-      <button class="btn demo-cta" onclick={() => app.loadDemo()} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See the demo')}</button>
-
-      <label class="toggle">
-        <input type="checkbox" checked={!app.offline} onchange={(e) => app.setOffline(!e.currentTarget.checked)} />
-        <span>{t('Load avatars, box art and emotes')}</span>
-      </label>
-      <label class="toggle">
-        <input type="checkbox" checked={app.remember} onchange={(e) => app.setRemember(e.currentTarget.checked)} />
-        <span>{t('Keep the export in this browser for 30 days')}</span>
-      </label>
-
-      <ul class="facts-list">
-        <li><Lock size={16} strokeWidth={1.5} /><span>{t('The zip is read in your browser. For images, only channel and VOD ids and game names go to our server.')}</span></li>
-        <li><Clock size={16} strokeWidth={1.5} /><span>{t('No export yet? Request it in')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Settings › Security and Privacy')}</a>{t('. Twitch can take several weeks.')}</span></li>
-      </ul>
+      <ol class="steps">
+        <li>
+          <span class="step-n">1</span>
+          <div class="step-body">
+            <p class="step-title">{t('Request your data from Twitch')}</p>
+            <p class="step-text">{t('Twitch sends it by e-mail, often after a few days, sometimes weeks.')}</p>
+            <a class="btn" href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Open Twitch settings')}<ExternalLink size={14} strokeWidth={1.5} /></a>
+          </div>
+        </li>
+        <li>
+          <span class="step-n">2</span>
+          <div class="step-body">
+            <p class="step-title">{t('Meanwhile, see what it looks like')}</p>
+            <button class="btn primary" onclick={() => app.loadDemo()} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See the demo')}</button>
+          </div>
+        </li>
+        <li>
+          <span class="step-n">3</span>
+          <div class="step-body">
+            <p class="step-title">{t('Got the zip? Drop it here')}</p>
+            {#if app.loading}
+              <div class="drop busy" aria-live="polite"><span>{app.demo ? t('Opening the demo') : t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+            {:else}
+              <button
+                class="drop"
+                class:over
+                onclick={() => input?.click()}
+                ondragover={(e) => { e.preventDefault(); over = true; }}
+                ondragleave={() => (over = false)}
+                ondrop={(e) => { e.preventDefault(); over = false; pick(e.dataTransfer?.files[0]); }}
+              >
+                <Upload size={18} strokeWidth={1.5} />
+                <span><strong>{t('Choose the .zip file')}</strong> {t('or drop it here')}</span>
+              </button>
+              <input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={(e) => pick(e.currentTarget.files?.[0])} />
+            {/if}
+            {#if app.error}<p class="error">{app.error}</p>{/if}
+            <label class="toggle">
+              <input type="checkbox" checked={!app.offline} onchange={(e) => app.setOffline(!e.currentTarget.checked)} />
+              <span>{t('Load avatars, box art and emotes')}</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" checked={app.remember} onchange={(e) => app.setRemember(e.currentTarget.checked)} />
+              <span>{t('Keep the export in this browser for 30 days')}</span>
+            </label>
+            <p class="step-note"><Lock size={14} strokeWidth={1.5} />{t('The zip is read in your browser. For images, only channel and VOD ids and game names go to our server.')}</p>
+          </div>
+        </li>
+      </ol>
     </div>
 
     <figure class="hero-preview">
