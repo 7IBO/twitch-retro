@@ -1,8 +1,14 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 
 import { POST } from "../api/enrich"
-import { enrich } from "../server/enrich"
-import { INSTANCE_TWITCH_CALLS, spender, tooMany, VISITOR_CALLS } from "../server/limit"
+import { enrich, resetEnrich } from "../server/enrich"
+import { INSTANCE_TWITCH_CALLS, spender, tooMany, VISITOR_CALLS, resetLimits } from "../server/limit"
+
+// Bun shares modules across test files: each test starts on a cold instance.
+beforeEach(() => {
+  resetEnrich()
+  resetLimits()
+})
 
 const realFetch = globalThis.fetch
 afterEach(() => {

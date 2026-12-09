@@ -89,6 +89,14 @@ function readQuota(r: Response) {
   if (Number.isFinite(reset) && reset > 0) quota.resetAt = reset * 1000;
 }
 
+/** Back to a cold instance: for tests, which share one module across files. */
+export function resetEnrich() {
+  cache.clear();
+  token = null;
+  quota.remaining = Infinity;
+  quota.resetAt = 0;
+}
+
 const lowOnQuota = () => quota.remaining < RESERVE && Date.now() < quota.resetAt;
 
 // A slow, failing or malformed upstream gives null, so one provider never

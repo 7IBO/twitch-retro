@@ -1,9 +1,15 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 
 import { fromOtherSite } from "../server/guard"
-import { enrich, TwitchUnavailable } from "../server/enrich"
+import { enrich, TwitchUnavailable, resetEnrich } from "../server/enrich"
 import { relayImage } from "../server/img"
-import { tooMany } from "../server/limit"
+import { tooMany, resetLimits } from "../server/limit"
+
+// Bun shares modules across test files: each test starts on a cold instance.
+beforeEach(() => {
+  resetEnrich()
+  resetLimits()
+})
 
 const req = (headers: Record<string, string>) =>
   new Request("https://twitchretro.7ibo.dev/api/enrich", { method: "POST", headers })

@@ -1,12 +1,18 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test"
+import { afterEach, beforeEach, expect, test } from "bun:test"
 
 import { POST } from "../api/enrich"
-import { VISITOR_CALLS } from "../server/limit"
+import { resetEnrich } from "../server/enrich"
+import { VISITOR_CALLS, resetLimits } from "../server/limit"
+
+// Bun shares modules across test files: each test starts on a cold instance.
+beforeEach(() => {
+  resetEnrich()
+  resetLimits()
+})
 
 const realFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = realFetch
-  setSystemTime()
 })
 
 const ids = (n: number, from: number) => Array.from({ length: n }, (_, i) => String(from + i))
@@ -14,8 +20,6 @@ const ask = (ip: string, body: object) =>
   POST(new Request("https://twitchretro.7ibo.dev/api/enrich", { method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": ip } }))
 
 test("emotes loaded after a visitor's budget is spent are not cached for others", async () => {
-    // An hour ahead: fresh minute windows, whatever other tests spent.
-    setSystemTime(new Date(Date.now() + 3_600_000))
     process.env.TWITCH_CLIENT_ID = "id"
     process.env.TWITCH_CLIENT_SECRET = "secret"
     let twitch = 0

@@ -23,6 +23,13 @@ const visitors = new Map<string, Counter>();
 // Apart from the visitors, so that flooding them cannot evict it.
 const instanceTwitch: Counter = { start: 0, count: 0 };
 
+/** Back to a cold instance: for tests, which share one module across files. */
+export function resetLimits() {
+  visitors.clear();
+  instanceTwitch.start = 0;
+  instanceTwitch.count = 0;
+}
+
 /**
  * Calls one visitor may cause in a minute. The heaviest real first visit,
  * cache cold, costs about 430 Twitch calls and 2,500 calls to 7TV, BTTV and
