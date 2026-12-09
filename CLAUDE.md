@@ -98,6 +98,11 @@ without avatars, Twitch emotes or box art looked up by id.
 - Storage: the zip can be kept in IndexedDB for 30 days (checked by default,
   deleted by "Change export"); preferences in `localStorage`. Nothing on a
   server. `/api/enrich` keeps an in-process cache of Twitch's public answers.
+- `server/limit.ts` caps each visitor at 40 calls a minute to `/api/enrich`
+  and 120 to `/api/img`, per function instance, keyed by a short hash of
+  the IP kept in memory for that minute (the privacy policy says so).
+  Vercel's firewall rate limit is billed per request, so it is not used
+  (settled on 9/12, Thibault can reopen it).
 - The built site carries a strict CSP (`vite.config.ts`): scripts from the
   site only, images from the four CDNs, `connect-src 'self'`. `vercel.json`
   adds the headers a meta tag cannot carry: HSTS, `frame-ancestors 'none'`,
@@ -129,7 +134,7 @@ without avatars, Twitch emotes or box art looked up by id.
 | `src/lib/card.ts` | Share card drawn on a canvas |
 | `src/lib/i18n/` | `t()`: the English text is the key, `fr.ts` holds French |
 | `src/pages/`, `src/components/` | One file per page, small shared components |
-| `server/`, `api/` | Enrichment, image relay, and `server/guard.ts` (403 for pages of other sites) |
+| `server/`, `api/` | Enrichment, image relay, `server/guard.ts` (403 for pages of other sites) and `server/limit.ts` (429 past a per-visitor limit) |
 | `src/lib/site.ts` | Site name, host and public contact |
 | `scripts/demo/` | Demo exports: `personas.ts` (one viewer per language, real channels), `generate.ts` (seeded, writes `public/demo/<lang>.zip` and `src/lib/demo-preview.ts`), `ids.ts` (channel ids into `channels.json`, needs the Twitch keys) |
 | `tests/` | Bun tests of the CSV reader, the demo exports and the API (guards, relay, failing upstream) |

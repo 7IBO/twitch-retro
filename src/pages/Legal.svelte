@@ -114,6 +114,8 @@
           Comme tout hébergeur, Vercel reçoit l'adresse IP et le navigateur de chaque visite pour servir les pages
           et garde des journaux techniques pendant une durée courte. Vercel est situé aux États-Unis ; les
           transferts reposent sur les clauses contractuelles types de la Commission européenne.
+          Pour éviter qu'un script abuse de notre API, notre serveur compte vos appels pendant une minute, sous
+          la forme d'une empreinte de votre adresse IP gardée en mémoire seulement, jamais l'adresse elle-même.
         </p>
         <h2>Vos droits</h2>
         <p>
@@ -167,6 +169,8 @@
           Like any host, Vercel receives the IP address and browser of each visit to serve the pages and keeps
           technical logs for a short time. Vercel is based in the United States; transfers rely on the European
           Commission's standard contractual clauses.
+          So that no script abuses our API, our server counts your calls for one minute, as a hash of your IP
+          address kept in memory only, never the address itself.
         </p>
         <h2>Your rights</h2>
         <p>
