@@ -2,7 +2,7 @@
   import { app } from './lib/state.svelte';
   import { availableYears } from './lib/stats';
   import { date } from './lib/format';
-  import { t, monthShort } from './lib/i18n/index.svelte';
+  import { t, monthShort, i18n } from './lib/i18n/index.svelte';
   import LangSwitch from './components/LangSwitch.svelte';
   import { slide, rankDigits } from './lib/slide';
   import Search from './components/Search.svelte';
@@ -52,6 +52,10 @@
     app.route.page === 'streamer' ? 'streamers' : app.route.page === 'category' ? 'categories' : app.route.page,
   );
   const r = $derived(app.route);
+  // The demo follows the site's language: the French site shows a French viewer, the English one an English-speaking viewer.
+  $effect(() => {
+    if (app.demo && app.demo !== i18n.lang && !app.loading) void app.loadDemo(i18n.lang);
+  });
 </script>
 
 {#if r.page === 'legal' || r.page === 'privacy'}
@@ -79,17 +83,29 @@
           {#if app.offline}{t('Offline mode.')}{:else if app.enrichState === 'loading'}{t('Loading images…')}{:else if app.enrichState === 'failed'}{t('Images unavailable.')}{/if}
         </p>
         {#if app.storedUntil}<p class="muted small">{t('Kept in this browser until {date}.', { date: date(app.storedUntil) })}</p>{/if}
-        <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{t('Change export')}</button>
+        {#if app.demo}
+          <button class="btn ghost small" onclick={() => app.leaveDemo()}>{t('Leave the demo')}</button>
+        {:else}
+          <button class="btn ghost small" onclick={() => app.reset()} title={app.stored ? t('Deletes the copy kept in this browser') : undefined}>{t('Change export')}</button>
+        {/if}
         <LangSwitch />
       </div>
     </aside>
 
     <div class="main">
-      <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
-        <button class:on={app.year === null} onclick={() => (app.setYear(null))}>{t('All')}</button>
-        {#each years as y (y)}
-          <button class:on={app.year === y} onclick={() => (app.setYear(y))}>{y}</button>
-        {/each}
+      <div class="periodrow">
+        <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
+          <button class:on={app.year === null} onclick={() => (app.setYear(null))}>{t('All')}</button>
+          {#each years as y (y)}
+            <button class:on={app.year === y} onclick={() => (app.setYear(y))}>{y}</button>
+          {/each}
+        </div>
+        {#if app.demo}
+          <div class="demo-pin">
+            <span class="demo-note" title={t('A sample export, the way Twitch sends it.')}>{t('Sample export')}</span>
+            <button class="btn small primary" onclick={() => app.leaveDemo()}>{t('Use my export')}</button>
+          </div>
+        {/if}
       </div>
       {#if app.year !== null}
         <div class="monthbar" role="group" aria-label={t('Month')} use:slide>

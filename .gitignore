@@ -1,6 +1,8 @@
 node_modules
 dist
 *.zip
+!public/demo/en.zip
+!public/demo/fr.zip
 .env*
 !.env.example
 .vercel

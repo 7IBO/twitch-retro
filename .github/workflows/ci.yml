@@ -47,7 +47,6 @@ jobs:
           bun scripts/check-dashes.ts
           bun scripts/check-copy.ts
           bun scripts/check-ids.ts
-          bun test
 
       - name: Which files changed
         id: changes
@@ -64,6 +63,12 @@ jobs:
       - name: Install
         if: steps.changes.outputs.code == 'true'
         run: npm ci
+
+      # After the install: the demo test imports fflate to rebuild the
+      # demo exports.
+      - name: Tests
+        if: steps.changes.outputs.code == 'true'
+        run: bun test
 
       - name: Types and build
         if: steps.changes.outputs.code == 'true'

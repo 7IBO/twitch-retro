@@ -1,6 +1,9 @@
 <script lang="ts">
   import { app } from '../lib/state.svelte';
-  import { Upload, Lock, ImageIcon, Clock } from '@lucide/svelte';
+  import { Upload, Lock, Play, ExternalLink } from '@lucide/svelte';
+  import { DEMO_PREVIEW } from '../lib/demo-preview';
+  import { i18n } from '../lib/i18n/index.svelte';
+  import { n } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
   import LangSwitch from '../components/LangSwitch.svelte';
 
@@ -10,16 +13,19 @@
   function pick(f?: File | null) {
     if (f) void app.load(f);
   }
-  // Fictional sample, only to show what the page looks like.
-  const sample = [
-    { y: '2019', v: 24 }, { y: '2020', v: 52 }, { y: '2021', v: 61 }, { y: '2022', v: 88 },
-    { y: '2023', v: 100 }, { y: '2024', v: 79 }, { y: '2025', v: 70 },
-  ];
-  const rows = [
-    { n: 'nuitblanche', h: '1 912', w: 100 },
-    { n: 'lavande_tv', h: '1 240', w: 65 },
-    { n: 'pixelgratin', h: '866', w: 45 },
-  ];
+  // The figures of the demo export of the site's language, written by scripts/demo/generate.ts.
+  const pv = $derived(DEMO_PREVIEW[i18n.lang]);
+  const peak = $derived(Math.max(...pv.years.map((y) => y.h)));
+  // Avatars of the three channels shown: their public ids only, and only when images are on.
+  let users = $state<Record<string, { avatar: string; displayName: string }>>({});
+  $effect(() => {
+    const ids = pv.top.map((r) => r.id).filter(Boolean);
+    if (app.offline || !ids.length) return;
+    void fetch('/api/enrich', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channels: ids }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j?.users && (users = j.users))
+      .catch(() => {});
+  });
 </script>
 
 <div class="landing">
@@ -31,58 +37,80 @@
   <main class="hero">
     <div class="hero-text">
       <h1>{t('All your Twitch years, since your very first stream')}</h1>
-      <p class="lead">{t('Drop the data export Twitch sends you. Get back your hours, streamers, categories, chat and emotes, year by year.')}</p>
+      <p class="lead">{t('Your hours, streamers and chat, year by year, from the data Twitch keeps on you.')}</p>
 
-      {#if app.loading}
-        <div class="drop busy" aria-live="polite"><span>{t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
-      {:else}
-        <button
-          class="drop"
-          class:over
-          onclick={() => input?.click()}
-          ondragover={(e) => { e.preventDefault(); over = true; }}
-          ondragleave={() => (over = false)}
-          ondrop={(e) => { e.preventDefault(); over = false; pick(e.dataTransfer?.files[0]); }}
-        >
-          <Upload size={18} strokeWidth={1.5} />
-          <span><strong>{t('Choose the .zip file')}</strong> {t('or drop it here')}</span>
-        </button>
-        <input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={(e) => pick(e.currentTarget.files?.[0])} />
-      {/if}
-      {#if app.error}<p class="error">{app.error}</p>{/if}
-
-      <label class="toggle">
-        <input type="checkbox" checked={!app.offline} onchange={(e) => app.setOffline(!e.currentTarget.checked)} />
-        <span>{t('Load avatars, box art and emotes')}</span>
-      </label>
-      <label class="toggle">
-        <input type="checkbox" checked={app.remember} onchange={(e) => app.setRemember(e.currentTarget.checked)} />
-        <span>{t("Keep the export in this browser for 30 days, so you don't have to drop it again")}</span>
-      </label>
-
-      <ul class="facts-list">
-        <li><Lock size={16} strokeWidth={1.5} /><span>{t('The zip is read in your browser and sent nowhere. The IPs, cities, devices and page views it contains are never opened.')}</span></li>
-        <li><ImageIcon size={16} strokeWidth={1.5} /><span>{t("For images, only the ids of your channels and VODs and the names of your games go to our server, which asks Twitch, 7TV, BTTV and FFZ and keeps nothing. Untick the box to keep everything on your side.")}</span></li>
-        <li><Clock size={16} strokeWidth={1.5} /><span>{t('No export yet? Request it in')} <a href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Settings › Security and Privacy')}</a>{t(', “Download your data”. Twitch can take several weeks, and the export stops on the day you asked.')}</span></li>
-      </ul>
+      <ol class="steps">
+        <li>
+          <span class="step-n">1</span>
+          <div class="step-body">
+            <p class="step-title">{t('Request your data from Twitch')}</p>
+            <p class="step-text">{t('In Security and Privacy, press “Download your data”. Twitch sends it by e-mail, often after a few days, sometimes weeks.')}</p>
+            <a class="btn" href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Open Twitch settings')}<ExternalLink size={14} strokeWidth={1.5} /></a>
+          </div>
+        </li>
+        <li>
+          <span class="step-n">2</span>
+          <div class="step-body">
+            <p class="step-title">{t('Meanwhile, see what it looks like')}</p>
+            {#if app.loading && app.demo}
+              <div class="demo-busy" aria-live="polite"><span>{t('Opening the demo')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+            {:else}
+              <button class="btn primary" onclick={() => app.loadDemo()} disabled={!!app.loading}><Play size={16} strokeWidth={1.5} />{t('See the demo')}</button>
+            {/if}
+            {#if app.demoError}<p class="error">{app.demoError}</p>{/if}
+          </div>
+        </li>
+        <li>
+          <span class="step-n">3</span>
+          <div class="step-body">
+            <p class="step-title">{t('Got the zip? Drop it here')}</p>
+            {#if app.loading && !app.demo}
+              <div class="drop busy" aria-live="polite"><span>{t('Reading your export')}</span><span class="progress" aria-hidden="true"><span></span></span></div>
+            {:else}
+              <button
+                class="drop"
+                class:over
+                onclick={() => input?.click()}
+                ondragover={(e) => { e.preventDefault(); over = true; }}
+                ondragleave={() => (over = false)}
+                ondrop={(e) => { e.preventDefault(); over = false; pick(e.dataTransfer?.files[0]); }}
+              >
+                <Upload size={18} strokeWidth={1.5} />
+                <span><strong>{t('Choose the .zip file')}</strong> {t('or drop it here')}</span>
+              </button>
+              <input bind:this={input} type="file" accept=".zip,application/zip" hidden onchange={(e) => pick(e.currentTarget.files?.[0])} />
+            {/if}
+            {#if app.error}<p class="error">{app.error}</p>{/if}
+            <label class="toggle">
+              <input type="checkbox" checked={!app.offline} onchange={(e) => app.setOffline(!e.currentTarget.checked)} />
+              <span>{t('Load avatars, box art and emotes')}</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" checked={app.remember} onchange={(e) => app.setRemember(e.currentTarget.checked)} />
+              <span>{t('Keep the export in this browser for 30 days')}</span>
+            </label>
+            <p class="step-note"><Lock size={14} strokeWidth={1.5} />{t('The zip is read in your browser. For images, only channel and VOD ids and game names go to our server: untick the first box and nothing leaves.')}</p>
+          </div>
+        </li>
+      </ol>
     </div>
 
-    <figure class="hero-preview" aria-label={t('Sample result with made-up data')}>
-      <div class="pv-window">
-        <div class="pv-head"><span>{t('Overview')}</span><span class="pv-years">{t('All')} · 2023 · 2024 · 2025</span></div>
-        <div class="pv-figure"><span class="pv-big">7 412</span> {t('hours watched')}</div>
-        <div class="pv-bars">
-          {#each sample as s (s.y)}
-            <span class="pv-bar" class:hi={s.v === 100} style:height="{s.v}%"><i>{s.y}</i></span>
+    <figure class="hero-preview">
+      <button class="pv-window" onclick={() => app.loadDemo()} disabled={!!app.loading} aria-label={t('Open the demo')}>
+        <span class="pv-head"><span>{t('Overview')}</span><span class="pv-years">{t('All')} · {pv.years.slice(-3).map((y) => y.y).join(' · ')}</span></span>
+        <span class="pv-figure"><span class="pv-big">{n(pv.hours)}</span> {t('hours watched')}</span>
+        <span class="pv-bars">
+          {#each pv.years as y (y.y)}
+            <span class="pv-bar" class:hi={y.h === peak} style:height="{(y.h / peak) * 100}%"><i>{y.y}</i></span>
           {/each}
-        </div>
-        <ol class="pv-rows">
-          {#each rows as r, i (r.n)}
-            <li><span class="pv-n">{i + 1}</span><span class="pv-av" style:--h={i * 110 + 20}></span><span class="pv-name">{r.n}</span><span class="pv-meter"><span style:width="{r.w}%"></span></span><span class="pv-h">{r.h} h</span></li>
+        </span>
+        <span class="pv-rows">
+          {#each pv.top as r, i (r.login)}
+            <span class="pv-row"><span class="pv-n">{i + 1}</span>{#if users[r.id]?.avatar}<img class="pv-av" src={users[r.id].avatar} alt="" width="28" height="28" referrerpolicy="no-referrer" />{:else}<span class="pv-av" style:--h={i * 110 + 20}>{r.login[0].toUpperCase()}</span>{/if}<span class="pv-name">{users[r.id]?.displayName || r.login}</span><span class="pv-meter"><span style:width="{(r.h / pv.top[0].h) * 100}%"></span></span><span class="pv-h">{n(r.h)} h</span></span>
           {/each}
-        </ol>
-      </div>
-      <figcaption>{t('Sample with made-up data')}</figcaption>
+        </span>
+      </button>
+      <figcaption>{t('Demo data.')}</figcaption>
     </figure>
   </main>
 
