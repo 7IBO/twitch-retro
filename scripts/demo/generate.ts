@@ -1,15 +1,20 @@
 /**
- * Writes the demo exports: made-up streamers, in the same files and columns
- * as a real Twitch data export, from a fixed seed so every run gives the same
- * bytes. Nothing here comes from a real export: names, channels, numbers and
- * messages are all invented. Run with `bun scripts/demo/generate.ts <outDir>`.
+ * Writes the demo exports, one per language of the site, in the same files
+ * and columns as a real Twitch data export, from a fixed seed so every run
+ * gives the same bytes. Channels and categories are real and public; the
+ * viewer, the hours and the messages are written here, and nothing comes
+ * from anyone's export. Channel ids come from channels.json (written by
+ * ids.ts); without it the parser groups channels by login.
+ * Run with `bun scripts/demo/generate.ts`.
  */
 import { zipSync, strToU8 } from 'fflate';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PERSONAS, type Persona } from './personas';
 
 const DAY = 86400000;
+const IDS_FILE = new URL('./channels.json', import.meta.url);
+const IDS: Record<string, string> = existsSync(IDS_FILE) ? JSON.parse(readFileSync(IDS_FILE, 'utf8')) : {};
 const END = Date.UTC(2026, 10, 30, 23, 0, 0);
 
 function rng(seed: number) {
@@ -44,17 +49,9 @@ function build(p: Persona) {
   // Channels this persona watches, each with the years it was in favour.
   const channels = p.watches.map((c, i) => ({
     ...c,
-    id: String(p.idBase + 100 + i),
+    id: IDS[c.login] ?? '',
     weight: 1 / Math.pow(i + 1, 0.9),
   }));
-
-  // The long tail: channels met through raids and browsing, watched a few times.
-  const tailNames = new Set<string>();
-  while (tailNames.size < p.tail) {
-    const name = pick(p.syllables) + pick(p.syllables) + (r() < 0.4 ? pick(['_tv', '_live', 'gg', '_', 'x', '']) + (r() < 0.3 ? String(Math.floor(r() * 99)) : '') : '');
-    if (!channels.some((c) => c.login === name)) tailNames.add(name);
-  }
-  const tail = [...tailNames].map((login, i) => ({ login, id: String(p.idBase * 10 + 5000 + i), games: [pick(p.tailGames)], from: 2019 + Math.floor(r() * 8) }));
 
   const watched: (string | number)[][] = [];
   const plays: (string | number)[][] = [];
@@ -73,18 +70,18 @@ function build(p: Persona) {
     if (r() > rate) continue;
     const pool = channels.filter((c) => y >= c.from && y <= (c.to ?? 2026));
     if (!pool.length) continue;
-    const sessions = 1 + Math.floor(r() * 3);
+    // Now and then a marathon (a charity event, several tabs open at once): those days pass 24 h.
+    const marathon = r() < 0.015;
+    const sessions = marathon ? 6 + Math.floor(r() * 4) : 1 + Math.floor(r() * 3);
     for (let s = 0; s < sessions; s++) {
       const total = pool.reduce((a, c) => a + c.weight, 0);
       let x = r() * total;
-      const fromTail = r() < 0.14;
-      const tp = tail.filter((ch) => ch.from <= y);
-      const c = fromTail && tp.length ? { ...pick(tp), weight: 0, subbed: false, to: undefined } : (pool.find((ch) => (x -= ch.weight) <= 0) ?? pool[0]);
+      const c = pool.find((ch) => (x -= ch.weight) <= 0) ?? pool[0];
       const game = pick(c.games);
       const hour = pick(p.hours);
       const t = d + hour * 3600000 + Math.floor(r() * 3600000);
       const vod = r() < 0.12;
-      const minutes = Math.round(fromTail ? between(5, 70) : between(25, vod ? 120 : 260));
+      const minutes = Math.round(marathon ? between(240, 600) : between(25, vod ? 120 : 260));
       const platform = r() < p.mobile ? pick(['android', 'ios'] as const) : r() < 0.08 ? 'tv' : 'web';
       const vodId = vod ? String(2000000000 + Math.floor(r() * 99999999)) : '';
       watched.push([iso(d).slice(0, 10), c.id, c.login, game, minutes, vod ? 'vod' : 'live', platform, vodId, p.login]);
@@ -93,9 +90,9 @@ function build(p: Persona) {
         const ct = t + Math.floor(r() * minutes * 60000);
         plays.push([pacific(ct), iso(ct), c.login, c.id, game, p.login, 'clip', '', 'f']);
       }
-      seenCh.set(c.id, (seenCh.get(c.id) ?? 0) + 1);
-      if (!followed.has(c.id) && seenCh.get(c.id)! >= 3 && r() < 0.6) {
-        followed.add(c.id);
+      seenCh.set(c.login, (seenCh.get(c.login) ?? 0) + 1);
+      if (!followed.has(c.login) && seenCh.get(c.login)! >= 3 && r() < 0.6) {
+        followed.add(c.login);
         follow.push([pacific(t), iso(t), c.login, c.id, game]);
       }
       if (!vod && r() < p.chatty) {
@@ -119,7 +116,7 @@ function build(p: Persona) {
     }
   }
   // A few channels dropped over the years.
-  for (const c of channels.filter((ch) => ch.to && followed.has(ch.id))) {
+  for (const c of channels.filter((ch) => ch.to && followed.has(ch.login))) {
     const t = Date.UTC(c.to! + 1, 2, 10, 20);
     unfollow.push([pacific(t), iso(t), c.login, c.id, c.games[0]]);
   }
@@ -137,39 +134,51 @@ function build(p: Persona) {
     }
   }
 
-  // Their own channel: the streams they ran, and a VOD for each.
+  // A few streams of their own, and a VOD for each.
   const broadcast: (string | number)[][] = [];
   const vods: (string | number)[][] = [];
   let vodN = 0;
-  for (let d = Date.UTC(p.streamsFrom, 0, 1); d < END; d += DAY) {
-    const y = new Date(d).getUTCFullYear();
-    if (r() > (p.streamDays[y] ?? 0)) continue;
-    const game = pick(p.ownGames);
-    const t = d + p.streamHour * 3600000;
-    const minutes = Math.round(between(p.streamLength[0], p.streamLength[1]) * 60);
+  for (let d = Date.UTC(p.streams.from, 0, 1); d < Date.UTC(p.streams.to + 1, 0, 1); d += DAY) {
+    if (r() > p.streams.rate) continue;
+    const game = pick(p.streams.games);
+    const t = d + p.streams.hour * 3600000;
+    const minutes = Math.round(between(60, 200));
     broadcast.push([pacific(t), iso(t), game, minutes]);
-    vods.push([String(1900000000 + p.idBase + vodN++), game, pacific(t), iso(t), pick(p.titles), minutes * 60]);
+    vods.push([String(1900000000 + p.idBase + vodN++), game, pacific(t), iso(t), pick(p.streams.titles), minutes * 60]);
   }
 
   const ownId = String(p.idBase);
   const files: Record<string, Uint8Array> = {
     'request/metadata.json': strToU8(JSON.stringify({ Username: p.login, UserID: ownId, StartTime: '2019-01-01T00:00:00Z', EndTime: new Date(END).toISOString() })),
-    'request/account/info/login_rename.csv': strToU8(csv(['time', 'time_utc', 'old_login', 'new_login'], p.oldLogin ? [[pacific(Date.UTC(2021, 5, 1)), iso(Date.UTC(2021, 5, 1)), p.oldLogin, p.login]] : [])),
+    'request/account/info/login_rename.csv': strToU8(csv(['time', 'time_utc', 'old_login', 'new_login'], [])),
     'request/site_history/minute_watched.csv': strToU8(csv(['day', 'channel_id', 'channel_name', 'game_name', 'minutes_watched_unadjusted', 'content_mode', 'platform', 'vod_id', 'user_login'], watched)),
     'request/site_history/video_play.csv': strToU8(csv(['time', 'time_utc', 'channel', 'channel_id', 'game', 'login', 'content_mode', 'vod_id', 'live'], plays)),
     'request/site_history/chat_messages.csv': strToU8(csv(['time', 'time_utc', 'channel', 'body', 'filtered_tags'], chat)),
     'request/site_history/minute_broadcast.csv': strToU8(csv(['time', 'time_utc', 'game', 'minutes_broadcast'], broadcast)),
     'request/community/follows/follow.csv': strToU8(csv(['time', 'time_utc', 'channel', 'channel_id', 'channel_game'], follow)),
     'request/community/follows/unfollow.csv': strToU8(csv(['time', 'time_utc', 'channel', 'channel_id', 'channel_game'], unfollow)),
-    'request/community/follows/follow_game.csv': strToU8(csv(['time', 'time_utc', 'game'], p.ownGames.slice(0, 3).map((g, i) => [pacific(Date.UTC(2019 + i, 3, 2)), iso(Date.UTC(2019 + i, 3, 2)), g]))),
+    'request/community/follows/follow_game.csv': strToU8(csv(['time', 'time_utc', 'game'], p.streams.games.slice(0, 2).map((g, i) => [pacific(Date.UTC(2019 + i, 3, 2)), iso(Date.UTC(2019 + i, 3, 2)), g]))),
     'request/commerce/subs/subscriptions.csv': strToU8(csv(['channel_login', 'access_start', 'access_end', 'is_paid', 'is_gift', 'is_prime_sub'], subs)),
     'request/commerce/bits/bits_cheered.csv': strToU8(csv(['time', 'time_utc', 'channel_login', 'channel_id', 'used_total'], bits)),
     'request/vod/vod_create.csv': strToU8(csv(['vod_id', 'game', 'time', 'time_utc', 'title', 'video_duration'], vods)),
     'request/ads/video_ad_impression.csv': strToU8(csv(['time', 'time_utc', 'channel', 'channel_id'], ads)),
     [`request/users/user/${ownId}.json`]: strToU8(JSON.stringify({ displayname: p.display })),
   };
+  // What the landing page shows before the demo is opened.
+  const perYear = new Map<number, number>();
+  const perCh = new Map<string, number>();
+  for (const w of watched) {
+    const y = +String(w[0]).slice(0, 4);
+    perYear.set(y, (perYear.get(y) ?? 0) + +w[4]);
+    perCh.set(String(w[2]), (perCh.get(String(w[2])) ?? 0) + +w[4]);
+  }
+  const preview = {
+    hours: Math.round([...perYear.values()].reduce((a, b) => a + b, 0) / 60),
+    years: [...perYear].sort((a, b) => a[0] - b[0]).map(([y, m]) => ({ y, h: Math.round(m / 60) })),
+    top: [...perCh].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([login, m]) => ({ login, h: Math.round(m / 60) })),
+  };
   // A fixed date in every entry, so the same seed always writes the same bytes.
-  return zipSync(files, { level: 9, mtime: new Date(Date.UTC(2026, 11, 1)) });
+  return { zip: zipSync(files, { level: 9, mtime: new Date(Date.UTC(2026, 11, 1)) }), preview };
 }
 
 // Global emotes with their public ids: the same for every Twitch user.
@@ -184,8 +193,16 @@ const EMOTES = [
 
 const out = process.argv[2] ?? 'public/demo';
 mkdirSync(out, { recursive: true });
+const previews: Record<string, unknown> = {};
 for (const p of PERSONAS) {
-  const zip = build(p);
-  writeFileSync(join(out, p.login + '.zip'), zip);
-  console.log(p.login, (zip.length / 1024).toFixed(0) + ' KB');
+  const { zip, preview } = build(p);
+  writeFileSync(join(out, p.lang + '.zip'), zip);
+  previews[p.lang] = preview;
+  console.log(p.lang, (zip.length / 1024).toFixed(0) + ' KB', preview.hours + ' h');
 }
+writeFileSync(
+  'src/lib/demo-preview.ts',
+  '// Written by scripts/demo/generate.ts: the figures of the demo exports, for the landing page.\nexport const DEMO_PREVIEW = ' +
+    JSON.stringify(previews, null, 2) +
+    ' as const;\n',
+);

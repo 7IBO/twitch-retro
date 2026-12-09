@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { t, monthName } from './i18n/index.svelte';
+import { t, monthName, i18n, type Lang } from './i18n/index.svelte';
 import type { RetroData, WorkerMsg } from './types';
 import type { EnrichResponse, Emote } from '../../server/enrich';
 import { compute, indexChannels, periodTest, type Stats } from './stats';
@@ -142,8 +142,8 @@ class AppState {
   offline = $state(readOffline());
   enrich = $state.raw<EnrichResponse | null>(null);
   enrichState = $state<'idle' | 'loading' | 'done' | 'failed'>('idle');
-  /** Login of the made-up streamer shown, or null for a real export. */
-  demo = $state<string | null>(null);
+  /** Language of the demo export shown, or null for a real export. */
+  demo = $state<Lang | null>(null);
 
   stats: Stats | null = $derived(this.data ? compute(this.data, this.year, this.month) : null);
   /** Per-channel rows, totals and all-time ranks, built once per export. */
@@ -172,11 +172,10 @@ class AppState {
       const target = (a.getAttribute('href') ?? '').split('?')[0];
       if (target === location.hash.split('?')[0]) scrollTo({ top: 0, behavior: 'smooth' });
     });
-    // A link with ?demo=<login> opens that made-up streamer directly.
-    const asked = /[?&]demo=([a-z0-9_]+)/.exec(location.hash)?.[1];
-    if (asked) {
+    // A link with ?demo opens the demo directly.
+    if (/[?&]demo\b/.test(location.hash)) {
       this.booting = false;
-      void this.loadDemo(asked);
+      void this.loadDemo();
       return;
     }
     void readExport().then((saved) => {
@@ -269,16 +268,16 @@ class AppState {
     worker.postMessage(buf, [buf]);
   }
 
-  /** Opens a made-up export from public/demo; nothing is kept in the browser. */
-  async loadDemo(login: string) {
+  /** Opens the demo export of the site's language (public/demo); nothing is kept in the browser. */
+  async loadDemo(lang: Lang = i18n.lang) {
     this.error = null;
     this.loading = 'Lecture du fichier';
-    this.demo = login;
+    this.demo = lang;
     try {
-      const r = await fetch(`/demo/${login}.zip`);
+      const r = await fetch(`/demo/${lang}.zip`);
       if (!r.ok) throw new Error(String(r.status));
       const blob = await r.blob();
-      await this.load(new File([blob], login + '.zip'), false);
+      await this.load(new File([blob], 'demo-' + lang + '.zip'), false);
     } catch {
       this.loading = null;
       this.demo = null;
@@ -323,10 +322,9 @@ class AppState {
       .filter((id): id is string => !!id && /^\d+$/.test(id))
       .slice(0, 40);
     const games = all.games.slice(0, 400).map((g) => d.games[g.game].name);
-    // Demo ids are invented and may belong to real accounts: only game names go out.
-    if (this.demo) ids.clear(), emoteIds.length = 0, emoteChannels.length = 0, badgeChannels.length = 0;
     this.enrichState = 'loading';
     try {
+      // The demo's VOD ids are invented and could be someone's real video: they never go out.
       const r = await fetch('/api/enrich', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -360,7 +358,7 @@ class AppState {
 
   /** Called by Avatar and BoxArt when they have nothing to show yet. */
   want(kind: 'user' | 'game', key: string) {
-    if (this.offline || !this.enrich?.twitch || this.asked.has(kind + key) || (this.demo && kind === 'user')) return;
+    if (this.offline || !this.enrich?.twitch || this.asked.has(kind + key)) return;
     this.asked.add(kind + key);
     (kind === 'user' ? this.wantedUsers : this.wantedGames).add(key);
     this.timer ??= setTimeout(() => void this.flushWanted(), 150);

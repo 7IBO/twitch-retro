@@ -2,7 +2,7 @@
   import { app } from './lib/state.svelte';
   import { availableYears } from './lib/stats';
   import { date } from './lib/format';
-  import { t, monthShort } from './lib/i18n/index.svelte';
+  import { t, monthShort, i18n } from './lib/i18n/index.svelte';
   import LangSwitch from './components/LangSwitch.svelte';
   import { slide, rankDigits } from './lib/slide';
   import Search from './components/Search.svelte';
@@ -19,7 +19,6 @@
   import Channel from './pages/Channel.svelte';
   import Share from './pages/Share.svelte';
   import Legal from './pages/Legal.svelte';
-  import DemoPicker from './components/DemoPicker.svelte';
   import { LayoutGrid, Users, Gamepad2, CalendarDays, MessageSquare, Heart, Gift, Radio, Share2 } from '@lucide/svelte';
 
   const NAV = [
@@ -53,6 +52,10 @@
     app.route.page === 'streamer' ? 'streamers' : app.route.page === 'category' ? 'categories' : app.route.page,
   );
   const r = $derived(app.route);
+  // The demo follows the site's language: the French site shows a French viewer, the English one an English-speaking viewer.
+  $effect(() => {
+    if (app.demo && app.demo !== i18n.lang && !app.loading) void app.loadDemo(i18n.lang);
+  });
 </script>
 
 {#if r.page === 'legal' || r.page === 'privacy'}
@@ -88,9 +91,8 @@
     <div class="main">
       {#if app.demo}
         <div class="demobar">
-          <p class="demo-note"><strong>{t('Demo, made-up data')}</strong> <span>{t('These streamers do not exist.')}</span></p>
-          <DemoPicker />
-          <button class="btn small primary demo-own" onclick={() => app.reset()}>{t('Use my export')}</button>
+          <p class="demo-note"><strong>{t('Demo')}</strong> <span>{t('A sample export, the way Twitch sends it.')}</span></p>
+          <button class="btn small primary" onclick={() => app.reset()}>{t('Use my export')}</button>
         </div>
       {/if}
       <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
