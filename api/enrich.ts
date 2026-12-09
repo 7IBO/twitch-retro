@@ -9,6 +9,7 @@ export async function POST(request: Request): Promise<Response> {
     const text = await request.text();
     if (text.length > 200_000) return new Response('Too large', { status: 413 });
     body = JSON.parse(text);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
   } catch {
     return new Response('Bad request', { status: 400 });
   }

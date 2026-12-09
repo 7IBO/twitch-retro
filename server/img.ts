@@ -7,6 +7,10 @@ const HOSTS = new Set(['static-cdn.jtvnw.net', 'cdn.7tv.app', 'cdn.betterttv.net
 
 const allowed = (url: URL) => url.protocol === 'https:' && HOSTS.has(url.hostname);
 
+// Raster formats only. An SVG served from this origin could run script if
+// someone opened the relay's URL directly, so it is never relayed.
+const TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
+
 export async function relayImage(raw: string | null): Promise<Response> {
   let url: URL;
   try {
@@ -25,11 +29,16 @@ export async function relayImage(raw: string | null): Promise<Response> {
     if (!allowed(url)) return new Response('Forbidden', { status: 403 });
     r = null;
   }
-  const type = r?.headers.get('content-type') ?? '';
-  if (!r?.ok || !type.startsWith('image/')) return new Response('Not found', { status: 404 });
+  const type = (r?.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!r?.ok || !TYPES.has(type)) return new Response('Not found', { status: 404 });
   const body = await r.arrayBuffer();
   if (body.byteLength > 5_000_000) return new Response('Too large', { status: 413 });
   return new Response(body, {
-    headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' },
+    headers: {
+      'Content-Type': type,
+      'Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    },
   });
 }

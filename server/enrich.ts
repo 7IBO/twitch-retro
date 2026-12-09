@@ -42,19 +42,33 @@ const TTL = 6 * 3600 * 1000;
 const cache = new Map<string, { exp: number; val: unknown }>();
 let token: { value: string; exp: number } | null = null;
 
-async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
+/** A cache entry that has not expired yet, or undefined. */
+function fresh(key: string) {
   const hit = cache.get(key);
-  if (hit && hit.exp > Date.now()) return hit.val as T;
+  if (hit && hit.exp > Date.now()) return hit;
+  if (hit) cache.delete(key);
+  return undefined;
+}
+
+async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const hit = fresh(key);
+  if (hit) return hit.val as T;
   const val = await fn();
   cache.set(key, { exp: Date.now() + TTL, val });
   if (cache.size > 20000) cache.delete(cache.keys().next().value!);
   return val;
 }
 
+// A slow, failing or malformed upstream gives null, so one provider never
+// turns the whole answer into a 500.
 async function getJson(url: string, init?: RequestInit): Promise<any> {
-  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return null;
-  return r.json();
+  try {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
 }
 
 async function appToken(env: Env): Promise<string | null> {
@@ -98,7 +112,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
   const usersTask = (async () => {
     if (!tok) return;
-    const missing = ids.filter((id) => !cache.has('u:' + id));
+    const missing = ids.filter((id) => !fresh('u:' + id));
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const q = batch.map((id) => 'id=' + id).join('&');
@@ -117,12 +131,13 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
             },
           });
         }
-        // Remember deleted/banned channels too, so they are not asked again.
-        for (const id of batch) if (!cache.has('u:' + id)) cache.set('u:' + id, { exp: Date.now() + TTL, val: null });
+        // Remember deleted/banned channels too, so they are not asked again,
+        // but only when Twitch answered: a failed call proves nothing.
+        if (u) for (const id of batch) if (!fresh('u:' + id)) cache.set('u:' + id, { exp: Date.now() + TTL, val: null });
       }),
     );
     for (const id of ids) {
-      const c = cache.get('u:' + id);
+      const c = fresh('u:' + id);
       if (c?.val) res.users[id] = c.val as EnrichResponse['users'][string];
       else if (c) res.missing.push(id);
     }
@@ -130,7 +145,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
   const gamesTask = (async () => {
     if (!tok) return;
-    const missing = gameNames.filter((n) => !cache.has('g:' + n.toLowerCase()));
+    const missing = gameNames.filter((n) => !fresh('g:' + n.toLowerCase()));
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const j = await helix('games?' + batch.map((n) => 'name=' + encodeURIComponent(n)).join('&'));
@@ -145,7 +160,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
     // Names Twitch does not match exactly (renamed or odd casing): try its category search,
     // and keep a result only when its name is the same once punctuation and case are ignored.
     const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
-    const notFound = missing.filter((n) => !cache.has('g:' + n.toLowerCase())).slice(0, 60);
+    const notFound = missing.filter((n) => !fresh('g:' + n.toLowerCase())).slice(0, 60);
     await Promise.all(
       notFound.map(async (n) => {
         const j = await helix('search/categories?first=10&query=' + encodeURIComponent(n));
@@ -163,7 +178,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
       }),
     );
     for (const n of gameNames) {
-      const c = cache.get('g:' + n.toLowerCase());
+      const c = fresh('g:' + n.toLowerCase());
       if (c) res.games[n.toLowerCase()] = (c.val as EnrichResponse['games'][string]) ?? null;
     }
   })();
@@ -181,7 +196,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
   // Titles of watched VODs that still exist (most expire after a few weeks).
   const vodsTask = (async () => {
     if (!tok || !vodIds.length) return;
-    const missing = vodIds.filter((id) => !cache.has('v:' + id));
+    const missing = vodIds.filter((id) => !fresh('v:' + id));
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const j = await helix('videos?' + batch.map((id) => 'id=' + id).join('&'));
@@ -190,11 +205,11 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
             exp: Date.now() + TTL,
             val: { title: v.title, createdAt: v.created_at, duration: v.duration, type: v.type, thumb: String(v.thumbnail_url ?? '') },
           });
-        for (const id of batch) if (!cache.has('v:' + id)) cache.set('v:' + id, { exp: Date.now() + TTL, val: null });
+        if (j) for (const id of batch) if (!fresh('v:' + id)) cache.set('v:' + id, { exp: Date.now() + TTL, val: null });
       }),
     );
     for (const id of vodIds) {
-      const v = cache.get('v:' + id)?.val as EnrichResponse['vods'][string] | null;
+      const v = fresh('v:' + id)?.val as EnrichResponse['vods'][string] | null;
       if (v) res.vods[id] = v;
     }
   })();
