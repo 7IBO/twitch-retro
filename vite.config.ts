@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { enrich } from './server/enrich';
+import { enrich, TwitchUnavailable } from './server/enrich';
 import { relayImage } from './server/img';
 
 // Strict CSP on the built site: code from the site only. The only network
@@ -66,12 +66,14 @@ const api = (env: Record<string, string>): Plugin => {
     let body = '';
     for await (const chunk of req) body += chunk;
     try {
-      const data = await enrich(JSON.parse(body), env);
+      const input = JSON.parse(body);
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('not an object');
+      const data = await enrich(input, env);
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify(data));
-    } catch {
-      res.statusCode = 400;
-      res.end('Bad request');
+    } catch (e) {
+      res.statusCode = e instanceof TwitchUnavailable ? 503 : 400;
+      res.end(e instanceof TwitchUnavailable ? 'Twitch unavailable' : 'Bad request');
     }
   };
   return {

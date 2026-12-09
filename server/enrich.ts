@@ -39,22 +39,50 @@ export interface EnrichResponse {
 
 const LIMITS = { channels: 500, games: 400, emoteChannels: 40, vods: 1000, badgeChannels: 40 };
 const TTL = 6 * 3600 * 1000;
-const cache = new Map<string, { exp: number; val: unknown }>();
+const MAX_ENTRIES = 20000;
+
+/** A map that drops its oldest entries past MAX_ENTRIES, whoever writes to it. */
+class BoundedMap<K, V> extends Map<K, V> {
+  override set(key: K, value: V) {
+    super.set(key, value);
+    while (this.size > MAX_ENTRIES) this.delete(this.keys().next().value!);
+    return this;
+  }
+}
+
+const cache = new BoundedMap<string, { exp: number; val: unknown }>();
+
+/** Thrown when the server has Twitch keys but Twitch gives no token: the route answers 503, not "no keys". */
+export class TwitchUnavailable extends Error {}
 let token: { value: string; exp: number } | null = null;
 
-async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
+/** A cache entry that has not expired yet, or undefined. */
+function fresh(key: string) {
   const hit = cache.get(key);
-  if (hit && hit.exp > Date.now()) return hit.val as T;
+  if (hit && hit.exp > Date.now()) return hit;
+  if (hit) cache.delete(key);
+  return undefined;
+}
+
+/** Caches fn's answer; undefined means the upstream failed, and is not kept. */
+async function cached<T>(key: string, fn: () => Promise<T | undefined>): Promise<T | undefined> {
+  const hit = fresh(key);
+  if (hit) return hit.val as T;
   const val = await fn();
-  cache.set(key, { exp: Date.now() + TTL, val });
-  if (cache.size > 20000) cache.delete(cache.keys().next().value!);
+  if (val !== undefined) cache.set(key, { exp: Date.now() + TTL, val });
   return val;
 }
 
+// A slow, failing or malformed upstream gives null, so one provider never
+// turns the whole answer into a 500.
 async function getJson(url: string, init?: RequestInit): Promise<any> {
-  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return null;
-  return r.json();
+  try {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
 }
 
 async function appToken(env: Env): Promise<string | null> {
@@ -87,6 +115,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
   const vodIds = clean(input.vods, LIMITS.vods, /^\d{1,14}$/);
 
   const tok = await appToken(env);
+  if (!tok && env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET) throw new TwitchUnavailable();
   const helix = async (path: string) => {
     if (!tok) return null;
     return getJson('https://api.twitch.tv/helix/' + path, {
@@ -98,7 +127,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
   const usersTask = (async () => {
     if (!tok) return;
-    const missing = ids.filter((id) => !cache.has('u:' + id));
+    const missing = ids.filter((id) => !fresh('u:' + id));
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const q = batch.map((id) => 'id=' + id).join('&');
@@ -117,12 +146,13 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
             },
           });
         }
-        // Remember deleted/banned channels too, so they are not asked again.
-        for (const id of batch) if (!cache.has('u:' + id)) cache.set('u:' + id, { exp: Date.now() + TTL, val: null });
+        // Remember deleted/banned channels too, so they are not asked again,
+        // but only when Twitch answered: a failed call proves nothing.
+        if (u) for (const id of batch) if (!fresh('u:' + id)) cache.set('u:' + id, { exp: Date.now() + TTL, val: null });
       }),
     );
     for (const id of ids) {
-      const c = cache.get('u:' + id);
+      const c = fresh('u:' + id);
       if (c?.val) res.users[id] = c.val as EnrichResponse['users'][string];
       else if (c) res.missing.push(id);
     }
@@ -130,10 +160,13 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
   const gamesTask = (async () => {
     if (!tok) return;
-    const missing = gameNames.filter((n) => !cache.has('g:' + n.toLowerCase()));
+    const missing = gameNames.filter((n) => !fresh('g:' + n.toLowerCase()));
+    // Names of the batches Twitch answered: a failed call says nothing about the others.
+    const answered = new Set<string>();
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const j = await helix('games?' + batch.map((n) => 'name=' + encodeURIComponent(n)).join('&'));
+        if (j) for (const n of batch) answered.add(n);
         for (const g of j?.data ?? []) {
           cache.set('g:' + g.name.toLowerCase(), {
             exp: Date.now() + TTL,
@@ -145,10 +178,11 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
     // Names Twitch does not match exactly (renamed or odd casing): try its category search,
     // and keep a result only when its name is the same once punctuation and case are ignored.
     const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
-    const notFound = missing.filter((n) => !cache.has('g:' + n.toLowerCase())).slice(0, 60);
+    const notFound = missing.filter((n) => answered.has(n) && !fresh('g:' + n.toLowerCase())).slice(0, 60);
     await Promise.all(
       notFound.map(async (n) => {
         const j = await helix('search/categories?first=10&query=' + encodeURIComponent(n));
+        if (!j) return;
         const hit = (j?.data ?? []).find((g: any) => norm(g.name) === norm(n));
         let val: EnrichResponse['games'][string] = hit
           ? { id: hit.id, name: hit.name, boxArt: String(hit.box_art_url).replace(/\d+x\d+/, '{w}x{h}') }
@@ -163,7 +197,7 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
       }),
     );
     for (const n of gameNames) {
-      const c = cache.get('g:' + n.toLowerCase());
+      const c = fresh('g:' + n.toLowerCase());
       if (c) res.games[n.toLowerCase()] = (c.val as EnrichResponse['games'][string]) ?? null;
     }
   })();
@@ -174,14 +208,14 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
       cached('e:global', () => globalEmotes(helix)),
       ...emoteIds.map((id) => cached('e:' + id + (tok ? ':t' : ''), () => channelEmotes(id, helix))),
     ]);
-    res.emotes.global = g;
-    emoteIds.forEach((id, i) => (res.emotes.channels[id] = per[i]));
+    res.emotes.global = g ?? [];
+    emoteIds.forEach((id, i) => (res.emotes.channels[id] = per[i] ?? []));
   })();
 
   // Titles of watched VODs that still exist (most expire after a few weeks).
   const vodsTask = (async () => {
     if (!tok || !vodIds.length) return;
-    const missing = vodIds.filter((id) => !cache.has('v:' + id));
+    const missing = vodIds.filter((id) => !fresh('v:' + id));
     await Promise.all(
       chunks(missing, 100).map(async (batch) => {
         const j = await helix('videos?' + batch.map((id) => 'id=' + id).join('&'));
@@ -190,27 +224,28 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
             exp: Date.now() + TTL,
             val: { title: v.title, createdAt: v.created_at, duration: v.duration, type: v.type, thumb: String(v.thumbnail_url ?? '') },
           });
-        for (const id of batch) if (!cache.has('v:' + id)) cache.set('v:' + id, { exp: Date.now() + TTL, val: null });
+        if (j) for (const id of batch) if (!fresh('v:' + id)) cache.set('v:' + id, { exp: Date.now() + TTL, val: null });
       }),
     );
     for (const id of vodIds) {
-      const v = cache.get('v:' + id)?.val as EnrichResponse['vods'][string] | null;
+      const v = fresh('v:' + id)?.val as EnrichResponse['vods'][string] | null;
       if (v) res.vods[id] = v;
     }
   })();
 
   const badgeIds = clean(input.badgeChannels, LIMITS.badgeChannels, /^\d{1,12}$/);
   const readBadges = (j: any) => {
+    if (!j) return undefined;
     const out: Record<string, { title: string; url: string }> = {};
     for (const set of j?.data ?? []) for (const v of set.versions ?? []) out[set.set_id + '/' + v.id] = { title: v.title, url: v.image_url_2x };
     return out;
   };
   const badgesTask = (async () => {
     if (!tok) return;
-    if (input.badges) res.badges = await cached('b:global', async () => readBadges(await helix('chat/badges/global')));
+    if (input.badges) res.badges = (await cached('b:global', async () => readBadges(await helix('chat/badges/global')))) ?? {};
     await Promise.all(
       badgeIds.map(async (id) => {
-        res.channelBadges[id] = await cached('b:' + id, async () => readBadges(await helix('chat/badges?broadcaster_id=' + id)));
+        res.channelBadges[id] = (await cached('b:' + id, async () => readBadges(await helix('chat/badges?broadcaster_id=' + id)))) ?? {};
       }),
     );
   })();
@@ -221,13 +256,15 @@ export async function enrich(input: EnrichRequest, env: Env): Promise<EnrichResp
 
 const twitchUrl = (id: string) => `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0`;
 
-async function globalEmotes(helix: (p: string) => Promise<any>): Promise<Emote[]> {
+async function globalEmotes(helix: (p: string) => Promise<any>): Promise<Emote[] | undefined> {
   const [tw, sv, bt, ff] = await Promise.all([
     helix('chat/emotes/global').catch(() => null),
     getJson('https://7tv.io/v3/emote-sets/global').catch(() => null),
     getJson('https://api.betterttv.net/3/cached/emotes/global').catch(() => null),
     getJson('https://api.frankerfacez.com/v1/set/global').catch(() => null),
   ]);
+  // Every provider failed: nothing to cache.
+  if (!tw && !sv && !bt && !ff) return undefined;
   return [
     ...(tw?.data ?? []).map((e: any) => ({ name: e.name, url: twitchUrl(e.id), provider: 'twitch' as const })),
     ...sevenTv(sv?.emotes),
@@ -236,7 +273,7 @@ async function globalEmotes(helix: (p: string) => Promise<any>): Promise<Emote[]
   ];
 }
 
-async function channelEmotes(id: string, helix: (p: string) => Promise<any>): Promise<Emote[]> {
+async function channelEmotes(id: string, helix: (p: string) => Promise<any>): Promise<Emote[] | undefined> {
   const [tw, sv, bt, ff] = await Promise.all([
     helix('chat/emotes?broadcaster_id=' + id).catch(() => null),
     getJson('https://7tv.io/v3/users/twitch/' + id).catch(() => null),
@@ -250,6 +287,8 @@ async function channelEmotes(id: string, helix: (p: string) => Promise<any>): Pr
   const active = sevenTv(sv?.emote_set?.emotes);
   const seen = new Set(active.map((e) => e.name));
   const older = others.flatMap((s: any) => sevenTv(s?.emotes)).filter((e) => !seen.has(e.name) && (seen.add(e.name), true));
+  // Every provider failed: nothing to cache.
+  if (!tw && !sv && !bt && !ff) return undefined;
   return [
     ...(tw?.data ?? []).map((e: any) => ({ name: e.name, url: twitchUrl(e.id), provider: 'twitch' as const })),
     ...active,

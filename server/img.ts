@@ -5,7 +5,13 @@
  */
 const HOSTS = new Set(['static-cdn.jtvnw.net', 'cdn.7tv.app', 'cdn.betterttv.net', 'cdn.frankerfacez.com']);
 
-const allowed = (url: URL) => url.protocol === 'https:' && HOSTS.has(url.hostname);
+const allowed = (url: URL) =>
+  url.protocol === 'https:' && url.port === '' && !url.username && !url.password && HOSTS.has(url.hostname);
+const MAX_BYTES = 5_000_000;
+
+// Raster formats only. An SVG served from this origin could run script if
+// someone opened the relay's URL directly, so it is never relayed.
+const TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
 
 export async function relayImage(raw: string | null): Promise<Response> {
   let url: URL;
@@ -25,11 +31,19 @@ export async function relayImage(raw: string | null): Promise<Response> {
     if (!allowed(url)) return new Response('Forbidden', { status: 403 });
     r = null;
   }
-  const type = r?.headers.get('content-type') ?? '';
-  if (!r?.ok || !type.startsWith('image/')) return new Response('Not found', { status: 404 });
+  const type = (r?.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!r?.ok || !TYPES.has(type)) return new Response('Not found', { status: 404 });
+  if (Number(r.headers.get('content-length') ?? 0) > MAX_BYTES) return new Response('Too large', { status: 413 });
   const body = await r.arrayBuffer();
-  if (body.byteLength > 5_000_000) return new Response('Too large', { status: 413 });
+  if (body.byteLength > MAX_BYTES) return new Response('Too large', { status: 413 });
   return new Response(body, {
-    headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' },
+    headers: {
+      'Content-Type': type,
+      'Cache-Control': 'public, max-age=86400',
+      // Vercel's CDN keeps it too, so a card drawn again does not wake the function.
+      'CDN-Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    },
   });
 }
