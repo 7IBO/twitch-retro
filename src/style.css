@@ -228,10 +228,8 @@ kbd { font: 11px var(--mono); color: var(--muted); padding: 2px 6px; border-radi
 .side-foot .btn { padding: 0 8px; margin-left: -8px; }
 
 .main { min-width: 0; }
-.yearbar {
-  position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-  padding: 12px 32px; background: var(--bg); border-bottom: 1px solid var(--line);
-}
+.periodrow { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding-right: 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.yearbar { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 12px 32px; }
 .yearbar::-webkit-scrollbar { display: none; }
 .yearbar button {
   flex: none; height: 30px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: var(--text-2);
@@ -534,7 +532,9 @@ button.combo-icon:hover { background: var(--raised); color: var(--text); }
   .foot-lang { display: block; margin-top: 16px; }
   .search-trigger { width: 36px; padding: 0; justify-content: center; flex: none; }
   .search-trigger-label, .search-trigger kbd { display: none; }
-  .yearbar { top: 49px; padding: 8px 16px; }
+  .periodrow { top: 49px; padding-right: 16px; gap: 8px; }
+  .yearbar { padding: 8px 16px; }
+  .demo-note { display: none; }
   .monthbar { top: 96px; padding: 6px 16px; }
   .content { padding: 24px 16px 48px; }
   .split { grid-template-columns: minmax(0, 1fr); }
@@ -569,11 +569,5 @@ button.combo-icon:hover { background: var(--raised); color: var(--text); }
 
 /* ---------- demo ---------- */
 .btn.demo-cta { margin-top: 12px; }
-.demobar { display: flex; align-items: center; gap: 16px; padding: 10px 32px; border-bottom: 1px solid var(--line); background: var(--bg-deep); }
-.demo-note { margin: 0; font-size: 13px; color: var(--muted); }
-.demo-note strong { color: var(--text); font-weight: 500; margin-right: 4px; }
-.demobar .btn { margin-left: auto; flex: none; }
-@media (max-width: 1023px) {
-  .demobar { padding: 8px 16px; gap: 12px; }
-  .demo-note span { display: none; }
-}
+.demo-pin { display: flex; align-items: center; gap: 12px; flex: none; }
+.demo-note { font-size: 13px; color: var(--muted); white-space: nowrap; }

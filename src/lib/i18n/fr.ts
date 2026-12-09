@@ -343,7 +343,7 @@ export const FR: Record<string, string> = {
   "Use my export": "Utiliser mon export",
   "Leave the demo": "Quitter la démo",
   "See the demo": "Voir la démo",
-  "Demo": "Démo",
+  "Sample export": "Export d'exemple",
   "A sample export, the way Twitch sends it.": "Un export d'exemple, au format de Twitch.",
   "Drop your Twitch data export and get back your hours, streamers and chat, year by year.": "Dépose l'export de tes données Twitch et retrouve tes heures, tes streamers et ton chat, année par année.",
   "Keep the export in this browser for 30 days": "Garder l'export 30 jours dans ce navigateur",

@@ -89,17 +89,19 @@
     </aside>
 
     <div class="main">
-      {#if app.demo}
-        <div class="demobar">
-          <p class="demo-note"><strong>{t('Demo')}</strong> <span>{t('A sample export, the way Twitch sends it.')}</span></p>
-          <button class="btn small primary" onclick={() => app.reset()}>{t('Use my export')}</button>
+      <div class="periodrow">
+        <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
+          <button class:on={app.year === null} onclick={() => (app.setYear(null))}>{t('All')}</button>
+          {#each years as y (y)}
+            <button class:on={app.year === y} onclick={() => (app.setYear(y))}>{y}</button>
+          {/each}
         </div>
-      {/if}
-      <div class="yearbar" role="group" aria-label={t('Period')} use:slide>
-        <button class:on={app.year === null} onclick={() => (app.setYear(null))}>{t('All')}</button>
-        {#each years as y (y)}
-          <button class:on={app.year === y} onclick={() => (app.setYear(y))}>{y}</button>
-        {/each}
+        {#if app.demo}
+          <div class="demo-pin">
+            <span class="demo-note" title={t('A sample export, the way Twitch sends it.')}>{t('Sample export')}</span>
+            <button class="btn small primary" onclick={() => app.reset()}>{t('Use my export')}</button>
+          </div>
+        {/if}
       </div>
       {#if app.year !== null}
         <div class="monthbar" role="group" aria-label={t('Month')} use:slide>
