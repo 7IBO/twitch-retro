@@ -94,7 +94,8 @@ const pages = (): Plugin => {
         next();
       }),
     async closeBundle() {
-      if (!outDir) return;
+      // closeBundle also runs after a failed build: leave its error alone.
+      if (!outDir || !existsSync(resolve(outDir, 'index.html'))) return;
       const ssrDir = resolve('node_modules/.prerender');
       await build({
         configFile: false,
@@ -106,10 +107,9 @@ const pages = (): Plugin => {
       });
       // The app reads a few browser globals when its modules load; a page with an address needs none of their answers.
       const g = globalThis as Record<string, unknown>;
-      g.location ??= { pathname: '/', hash: '', search: '' };
-      g.history ??= { replaceState() {} };
-      g.addEventListener ??= () => {};
-      g.document ??= { documentElement: {} };
+      const stubs: Record<string, unknown> = { location: { pathname: '/', hash: '', search: '' }, history: { replaceState() {} }, addEventListener: () => {}, document: { documentElement: {} } };
+      const added = Object.keys(stubs).filter((k) => !(k in g));
+      for (const k of added) g[k] = stubs[k];
       const { renderPage } = await import(pathToFileURL(resolve(ssrDir, 'prerender.mjs')).href);
       const template = readFileSync(resolve(outDir, 'index.html'), 'utf8');
       for (const page of Object.keys(PAGES) as PageId[])
@@ -119,6 +119,7 @@ const pages = (): Plugin => {
           writeFileSync(file, fill(template, page, lang, renderPage(page, lang)));
         }
       writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap());
+      for (const k of added) delete g[k];
       rmSync(ssrDir, { recursive: true, force: true });
     },
   };
