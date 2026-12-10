@@ -6,6 +6,7 @@
   import { n } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
   import LangSwitch from '../components/LangSwitch.svelte';
+  import { pathOf } from '../lib/pages';
 
   let over = $state(false);
   let input: HTMLInputElement | undefined = $state();
@@ -45,7 +46,10 @@
           <div class="step-body">
             <p class="step-title">{t('Request your data from Twitch')}</p>
             <p class="step-text">{t('In Security and Privacy, press “Download your data”. Twitch sends it by e-mail, often after a few days, sometimes weeks.')}</p>
-            <a class="btn" href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Open Twitch settings')}<ExternalLink size={14} strokeWidth={1.5} /></a>
+            <div class="step-actions">
+              <a class="btn" href="https://www.twitch.tv/settings/security" target="_blank" rel="noopener noreferrer">{t('Open Twitch settings')}<ExternalLink size={14} strokeWidth={1.5} /></a>
+              <a class="step-link" href={pathOf('guide', i18n.lang)}>{t('Step by step guide')}</a>
+            </div>
           </div>
         </li>
         <li>
@@ -115,8 +119,9 @@
   </main>
 
   <footer class="landing-foot">
-    <a href="#/legal">{t('Legal notice')}</a>
-    <a href="#/privacy">{t('Privacy')}</a>
+    <a href={pathOf('guide', i18n.lang)}>{t('Download your Twitch data')}</a>
+    <a href={pathOf('legal', i18n.lang)}>{t('Legal notice')}</a>
+    <a href={pathOf('privacy', i18n.lang)}>{t('Privacy')}</a>
     <span>{t('Not affiliated with Twitch.')}</span>
   </footer>
 </div>

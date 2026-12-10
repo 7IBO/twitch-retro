@@ -10,6 +10,8 @@ export const FR: Record<string, string> = {
   "Legal notice": "Mentions légales",
   "Privacy": "Confidentialité",
   "Back to the site": "Retour au site",
+  "Download your Twitch data": "Télécharger ses données Twitch",
+  "Step by step guide": "Le guide étape par étape",
   "Not affiliated with Twitch.": "Non affilié à Twitch.",
   "Support": "Soutien",
   "My channel": "Ma chaîne",

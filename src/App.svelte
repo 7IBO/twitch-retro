@@ -19,7 +19,12 @@
   import Channel from './pages/Channel.svelte';
   import Share from './pages/Share.svelte';
   import Legal from './pages/Legal.svelte';
+  import Guide from './pages/Guide.svelte';
+  import { pathOf, type PageId } from './lib/pages';
   import { LayoutGrid, Users, Gamepad2, CalendarDays, MessageSquare, Heart, Gift, Radio, Share2 } from '@lucide/svelte';
+
+  // The page of the address: only the home page opens an export, the others are text.
+  let { page = 'home' }: { page?: PageId } = $props();
 
   const NAV = [
     { path: '', page: 'overview', label: 'Overview', icon: LayoutGrid },
@@ -58,8 +63,10 @@
   });
 </script>
 
-{#if r.page === 'legal' || r.page === 'privacy'}
-  <Legal kind={r.page} />
+{#if page === 'legal' || page === 'privacy'}
+  <Legal kind={page} />
+{:else if page === 'guide'}
+  <Guide />
 {:else if !app.data && app.booting}
   <div class="boot" aria-live="polite"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro</span><span class="progress" aria-hidden="true"><span></span></span><span class="sr-only">{t('Opening your export')}</span></div>
 {:else if !app.data}
@@ -137,7 +144,8 @@
           {t('Everything is computed in your browser, your export is never sent to a server.')}
           {app.stored ? t('A copy stays in this browser for 30 days at most, “Change export” deletes it.') : t('Nothing is kept: reloading the page clears everything.')}
           {t('Avatars, box art and emotes: Twitch, 7TV, BTTV and FFZ. Not affiliated with Twitch.')}
-          <a href="#/legal">{t('Legal notice')}</a> · <a href="#/privacy">{t('Privacy')}</a>
+          <!-- A new tab, so the export stays open here. -->
+          <a href={pathOf('legal', i18n.lang)} target="_blank" rel="noopener">{t('Legal notice')}</a> · <a href={pathOf('privacy', i18n.lang)} target="_blank" rel="noopener">{t('Privacy')}</a>
           <span class="foot-lang"><LangSwitch /></span>
         </footer>
       </main>

@@ -5,6 +5,7 @@
   let { kind }: { kind: 'legal' | 'privacy' } = $props();
 
   import { SITE } from '../lib/site';
+  import { pathOf } from '../lib/pages';
 
   const MAIL = SITE.mail;
   const fr = $derived(i18n.lang === 'fr');
@@ -12,12 +13,12 @@
 
 <div class="landing">
   <header class="landing-top">
-    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true"></span>Twitch Retro</a>
-    <LangSwitch />
+    <a class="brand" href={pathOf('home', i18n.lang)}><span class="brand-mark" aria-hidden="true"></span>Twitch Retro</a>
+    <LangSwitch page={kind} />
   </header>
 
   <main class="legal">
-    <p><a href="#/">{t('Back to the site')}</a></p>
+    <p><a href={pathOf('home', i18n.lang)}>{t('Back to the site')}</a></p>
     {#if kind === 'legal'}
       <h1>{t('Legal notice')}</h1>
       {#if fr}
@@ -40,7 +41,7 @@
           appartiennent à leurs auteurs et sont chargés depuis les services publics de ces plateformes.
         </p>
         <h2>Données personnelles</h2>
-        <p>Ce que le site fait de vos données est décrit dans la <a href="#/privacy">politique de confidentialité</a>.</p>
+        <p>Ce que le site fait de vos données est décrit dans la <a href={pathOf('privacy', i18n.lang)}>politique de confidentialité</a>.</p>
       {:else}
         <p>This text exists in French and English. If they differ, the French version prevails.</p>
         <h2>Publisher</h2>
@@ -62,13 +63,13 @@
           creators and are loaded from these platforms' public services.
         </p>
         <h2>Personal data</h2>
-        <p>What the site does with your data is described in the <a href="#/privacy">privacy policy</a>.</p>
+        <p>What the site does with your data is described in the <a href={pathOf('privacy', i18n.lang)}>privacy policy</a>.</p>
       {/if}
     {:else}
       <h1>{t('Privacy')}</h1>
       {#if fr}
         <p>
-          Responsable : Thibault Fayard (voir les <a href="#/legal">mentions légales</a>). Contact :
+          Responsable : Thibault Fayard (voir les <a href={pathOf('legal', i18n.lang)}>mentions légales</a>). Contact :
           <a href="mailto:{MAIL}">{MAIL}</a>. Le site n'a pas de compte, pas de cookie, pas de mesure d'audience
           et pas de publicité.
         </p>
@@ -129,7 +130,7 @@
       {:else}
         <p>This text exists in French and English. If they differ, the French version prevails.</p>
         <p>
-          Controller: Thibault Fayard (see the <a href="#/legal">legal notice</a>). Contact:
+          Controller: Thibault Fayard (see the <a href={pathOf('legal', i18n.lang)}>legal notice</a>). Contact:
           <a href="mailto:{MAIL}">{MAIL}</a>. The site has no account, no cookie, no audience measurement and no
           advertising.
         </p>
