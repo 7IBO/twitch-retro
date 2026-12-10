@@ -43,7 +43,7 @@ Everything in the repository is in English, but the French texts of
 ## Stack and commands
 
 - Svelte 5 (runes), Vite 8, TypeScript, no framework router (hash routes in
-  `src/lib/state.svelte.ts`).
+  `src/lib/state.svelte.ts`, prerendered pages in `src/lib/pages.ts`).
 - `fflate` unzips in a Web Worker (`src/lib/worker.ts`, inlined at build).
 - Two serverless functions for Vercel in `api/`, sharing code with the Vite
   dev and preview servers through `vite.config.ts`:
@@ -138,6 +138,7 @@ without avatars, Twitch emotes or box art looked up by id.
 | `src/pages/`, `src/components/` | One file per page, small shared components |
 | `server/`, `api/` | Enrichment, image relay, `server/guard.ts` (403 for pages of other sites) and `server/limit.ts` (429 past a per-visitor limit) |
 | `src/lib/site.ts` | Site name, host and public contact |
+| `src/lib/pages.ts`, `src/lib/head.ts` | Pages with an address, their head and the sitemap |
 | `scripts/demo/` | Demo exports: `personas.ts` (one viewer per language, real channels), `generate.ts` (seeded, writes `public/demo/<lang>.zip` and `src/lib/demo-preview.ts`), `ids.ts` (channel ids into `channels.json`, needs the Twitch keys) |
 | `tests/` | Bun tests of the CSV reader, the demo exports and the API (guards, relay, failing upstream) |
 | `docs/screenshots/` | README screenshots, taken in English from the live demo at 1280 px |
@@ -159,10 +160,20 @@ without avatars, Twitch emotes or box art looked up by id.
 
 ## Routes
 
-Hash routes in English (`#/calendar`, `#/support`, `#/channel`, `#/share`,
-`#/legal`, `#/privacy`); the French paths of the first version still open
-the same pages. SEO lives in `index.html` and `public/` (Open Graph image
-`og.png`, `robots.txt`, `sitemap.xml`, `site.webmanifest`, `404.html`).
+- Pages with an address, one per language (`src/lib/pages.ts`): the home
+  page with the app (`/`, `/en`), the guide to download one's data, the
+  legal notice and the privacy policy. The address decides the language.
+  They are prerendered at build into their own HTML file (`src/prerender.ts`
+  and the `pages` plugin of `vite.config.ts`), and `src/main.ts` mounts the
+  app over that HTML once it knows the first screen. Code that runs when a
+  module loads must not need a browser answer: the prerender stubs only
+  `location`, `history`, `addEventListener` and `document`.
+- Inside the home page, hash routes in English (`#/calendar`, `#/support`,
+  `#/channel`, `#/share`); the French paths of the first version still open
+  the same pages. The old `#/legal` and `#/privacy` are sent to the new
+  addresses.
+- SEO: `docs/seo.md` (titles, hreflang, sitemap written at build, journal).
+  `public/` holds `og.png`, `robots.txt`, `site.webmanifest`, `404.html`.
 
 ## Git and pull requests
 
@@ -182,8 +193,8 @@ the same pages. SEO lives in `index.html` and `public/` (Open Graph image
   Vercel).
 - `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` live in the Vercel project,
   set by Thibault.
-- Legal notice (`#/legal`) and privacy policy
-  (`#/privacy`) in `src/pages/Legal.svelte`: the publisher is
+- Legal notice (`/mentions-legales`) and privacy policy
+  (`/confidentialite`) in `src/pages/Legal.svelte`: the publisher is
   Thibault's EI, like every app (rule of 24/11);
   public contact `hello@7ibo.dev` (`src/lib/site.ts`). A change in what is read or sent updates
   the privacy policy in the same PR.

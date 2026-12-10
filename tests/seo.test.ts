@@ -1,0 +1,46 @@
+import { describe, expect, test } from 'bun:test';
+import { LANGS, PAGES, pageAt, pathOf, type PageId } from '../src/lib/pages';
+import { headFor, sitemap } from '../src/lib/head';
+
+const ids = Object.keys(PAGES) as PageId[];
+
+describe('pages with an address', () => {
+  test('each address opens its own page and language', () => {
+    for (const page of ids) for (const lang of LANGS) expect(pageAt(pathOf(page, lang))).toEqual({ page, lang });
+    expect(pageAt('/en/')).toEqual({ page: 'home', lang: 'en' });
+    expect(pageAt('/index.html')).toEqual({ page: 'home', lang: 'fr' });
+  });
+
+  test('titles and descriptions fit a result line, and none is used twice', () => {
+    const all = ids.flatMap((p) => LANGS.map((l) => PAGES[p][l]));
+    for (const m of all) {
+      expect(m.title.length).toBeLessThanOrEqual(60);
+      expect(m.description.length).toBeLessThanOrEqual(160);
+    }
+    expect(new Set(all.map((m) => m.title)).size).toBe(all.length);
+    expect(new Set(all.map((m) => m.path)).size).toBe(all.length);
+  });
+
+  test('every page names itself canonical and lists both languages and x-default', () => {
+    for (const page of ids)
+      for (const lang of LANGS) {
+        const head = headFor(page, lang);
+        expect(head).toContain(`<link rel="canonical" href="https://twitchretro.7ibo.dev${pathOf(page, lang)}" />`);
+        for (const l of LANGS) expect(head).toContain(`hreflang="${l}" href="https://twitchretro.7ibo.dev${pathOf(page, l)}"`);
+        expect(head).toContain(`hreflang="x-default" href="https://twitchretro.7ibo.dev${pathOf(page, 'fr')}"`);
+      }
+  });
+
+  test('the JSON-LD of the home page parses', () => {
+    for (const lang of LANGS) {
+      const json = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(headFor('home', lang))?.[1];
+      expect(JSON.parse(json!)['@type']).toBe('WebApplication');
+    }
+  });
+
+  test('the sitemap lists each page once', () => {
+    const locs = [...sitemap().matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    expect(locs.length).toBe(ids.length * LANGS.length);
+    expect(new Set(locs).size).toBe(locs.length);
+  });
+});

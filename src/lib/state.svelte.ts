@@ -8,6 +8,7 @@ import { taggedEmoteIds } from './words';
 // Inlined so a page left open during a site update still has its worker.
 import ParseWorker from './worker.ts?worker&inline';
 import { saveExport, readExport, clearExport, KEEP_DAYS } from './store';
+import { pageAt } from './pages';
 
 export type Route =
   | { page: 'overview' }
@@ -20,8 +21,6 @@ export type Route =
   | { page: 'follows' }
   | { page: 'support' }
   | { page: 'channel' }
-  | { page: 'legal' }
-  | { page: 'privacy' }
   | { page: 'share'; target?: { kind: 'streamer' | 'category'; key: string } };
 
 /** Top of the page now, and again once the new page has rendered (it can be taller). */
@@ -83,12 +82,6 @@ function parseRoute(hash: string): Route {
     case 'channel':
     case 'chaine':
       return { page: 'channel' };
-    case 'legal':
-    case 'mentions-legales':
-      return { page: 'legal' };
-    case 'privacy':
-    case 'confidentialite':
-      return { page: 'privacy' };
     case 'share':
     case 'partager':
       return b === 'streamers' && c ? { page: 'share', target: { kind: 'streamer', key: c } }
@@ -166,7 +159,16 @@ class AppState {
   /** Twitch emote ids seen in message tags, by name (works for retired emotes too). */
   knownEmotes = $derived(this.data ? taggedEmoteIds(this.data.chat) : new Map<string, string>());
 
+  /**
+   * Settles once the first screen is known: the home page, or the boot screen
+   * of an export kept in this browser. Until then src/main.ts leaves the
+   * prerendered page in place, so it does not flash.
+   */
+  readonly decided: Promise<void>;
+
   constructor() {
+    let decide = () => {};
+    this.decided = new Promise((done) => (decide = done));
     addEventListener('hashchange', () => {
       const prev = this.route;
       this.route = parseRoute(location.hash);
@@ -188,9 +190,16 @@ class AppState {
       const target = (a.getAttribute('href') ?? '').split('?')[0];
       if (target === location.hash.split('?')[0]) scrollTo({ top: 0, behavior: 'smooth' });
     });
+    // The guide and the legal pages never open an export.
+    if (pageAt(location.pathname).page !== 'home') {
+      this.booting = false;
+      decide();
+      return;
+    }
     // A link with ?demo opens the demo directly.
     if (/[?&]demo\b/.test(location.hash)) {
       this.booting = false;
+      decide();
       void this.loadDemo();
       return;
     }
@@ -199,6 +208,7 @@ class AppState {
         this.storedUntil = saved.savedAt + KEEP_DAYS * 86400000;
         void this.load(new File([saved.blob], 'export.zip'), false);
       } else this.booting = false;
+      decide();
     });
   }
 

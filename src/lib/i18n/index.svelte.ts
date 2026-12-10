@@ -8,14 +8,24 @@ import { FR } from './fr';
 export type Lang = 'fr' | 'en';
 const KEY = 'retro-lang';
 
+/**
+ * The address decides the language: /en and the pages under it are in
+ * English, the others in French, so each language has its own address for
+ * search engines. The last language picked is kept only to send a visitor who
+ * chose English from the French home page back to /en (src/main.ts).
+ */
 function detect(): Lang {
+  return /^\/en(\/|$)/.test(location.pathname) ? 'en' : 'fr';
+}
+
+/** The language the visitor picked last, if any. */
+export function savedLang(): Lang | null {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === 'fr' || saved === 'en') return saved;
+    return saved === 'fr' || saved === 'en' ? saved : null;
   } catch {
-    /* no storage: fall back to the browser language */
+    return null;
   }
-  return (navigator.languages?.[0] ?? navigator.language ?? 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
 }
 
 class I18n {
