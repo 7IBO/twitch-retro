@@ -119,8 +119,16 @@
           ne garde pas votre adresse IP : seulement une empreinte calculée avec une clé secrète tirée au
           démarrage du serveur et jamais enregistrée, en mémoire, et effacée après environ une minute.
         </p>
+        <h2>Base légale</h2>
+        <p>
+          Ces traitements reposent sur l'intérêt légitime du site (article 6.1.f du RGPD) : afficher les images que
+          vous demandez et protéger l'API contre les abus. Vous pouvez vous y opposer à tout moment en décochant
+          « Charger les avatars, jaquettes et emotes ».
+        </p>
         <h2>Vos droits</h2>
         <p>
+          Vous avez un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de
+          portabilité sur vos données.
           Comme le site ne garde rien de vous sur son serveur au-delà de ce compteur d'une minute, il n'y a rien
           à effacer de notre côté : la copie
           locale s'efface avec « Changer d'export » ou en vidant les données du site dans votre navigateur. Pour
@@ -176,8 +184,16 @@
           IP address: only a hash of it made with a secret key drawn when the server starts and never saved, in
           memory, and erased after about a minute.
         </p>
+        <h2>Legal basis</h2>
+        <p>
+          This processing rests on the site's legitimate interest (article 6(1)(f) of the GDPR): showing the
+          images you ask for and protecting the API from abuse. You can object at any time by unticking "Load
+          avatars, box art and emotes".
+        </p>
         <h2>Your rights</h2>
         <p>
+          You have a right of access, rectification, erasure, restriction, objection and portability over your
+          data.
           As the site keeps nothing about you on its server beyond that one-minute counter, there is nothing to
           delete on our side: the local copy is
           deleted with "Change export" or by clearing the site's data in your browser. For any question, write to
