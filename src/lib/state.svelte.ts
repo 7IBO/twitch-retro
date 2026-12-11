@@ -170,6 +170,12 @@ class AppState {
     let decide = () => {};
     this.decided = new Promise((done) => (decide = done));
     addEventListener('hashchange', () => {
+      // Back to the bare home address: close the export or the demo and show the home page again.
+      if (!location.hash && this.data) {
+        this.closeToLanding();
+        toTop();
+        return;
+      }
       const prev = this.route;
       this.route = parseRoute(location.hash);
       if (/[?&]demo\b/.test(location.hash) && !this.data && !this.loading) void this.loadDemo();
@@ -226,10 +232,23 @@ class AppState {
     if (top) toTop();
   }
 
-  private writeYear() {
+  /** Writes the page, year and month in the hash; push adds a history entry instead of replacing the current one. */
+  private writeYear(push = false) {
     const path = location.hash.replace(/^#/, '').split('?')[0] || '/';
     const q = this.year !== null ? '?y=' + this.year + (this.month !== null ? '&m=' + (this.month + 1) : '') : '';
-    history.replaceState(null, '', '#' + path + q);
+    history[push ? 'pushState' : 'replaceState'](null, '', '#' + path + q);
+  }
+
+  /** Back to the home page from an export or the demo opened on it; a copy kept in this browser stays. */
+  private closeToLanding() {
+    this.demo = null;
+    this.year = null;
+    this.month = null;
+    this.data = null;
+    this.enrich = null;
+    this.enrichState = 'idle';
+    this.error = null;
+    this.demoError = null;
   }
 
   async forget() {
@@ -263,6 +282,9 @@ class AppState {
   }
 
   async load(file: File, save = this.remember, demo: Lang | null = null) {
+    // Opened by hand from the home page (not reopened at boot): the history gets an entry of its
+    // own, so Back returns to the home page instead of the page before it.
+    const byHand = !this.booting;
     this.error = null;
     this.demoError = null;
     this.demo = demo;
@@ -289,7 +311,7 @@ class AppState {
           this.data = m.data;
           // Keep the page and year from the URL (reload, shared link); drop an unknown year.
           if (this.year !== null && !m.data.watch.some((w) => new Date(w.day * 86400000).getUTCFullYear() === this.year)) (this.year = null), (this.month = null);
-          this.writeYear();
+          this.writeYear(byHand && !location.hash);
           if (!this.offline) void this.fetchEnrich();
         }
       }
