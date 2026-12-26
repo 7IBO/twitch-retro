@@ -78,7 +78,8 @@ backups and scheduled jobs do not apply while that holds.
 - Rolling back: revert the commit on `main` by a pull request, merged like
   any other, which deploys. Faster, and Thibault's gesture: in Vercel,
   promote the previous production deployment (Deployments, the deployment,
-  Promote to Production).
+  Promote to Production); the revert still follows, or the next merge
+  brings the fault back.
 - No dependency bot: a pass once a month, and at once for an advisory.
 
 ## Design

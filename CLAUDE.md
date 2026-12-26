@@ -192,8 +192,8 @@ without avatars, Twitch emotes or box art looked up by id.
 ## Deployment
 
 - Vercel project `twitch-retro` (team 7ibo), linked to this repository:
-  every push to `main` deploys production, previews are off (project
-  setting), functions in `cdg1`. Domain `twitchretro.7ibo.dev` (CNAME to
+  every push to `main` deploys production (when a merge may go: rule 3),
+  previews are off (project setting), functions in `cdg1`. Domain `twitchretro.7ibo.dev` (CNAME to
   Vercel).
 - `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` live in the Vercel project,
   set by Thibault.
