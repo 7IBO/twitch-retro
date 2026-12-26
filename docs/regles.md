@@ -7,8 +7,8 @@ topic (git, pull requests, review, quality, texts, interface, design,
 accessibility, performance, SEO, CI, accounts and keys, threads, Linear),
 `socle:traps` for the tools, and the shared reviewers. Where a thread does
 not have the kit, the same rules are in 7IBO/socle (`kit/floor.md`,
-`code/`, and at its root `fils.md`, `linear.md`, `remise-en-question.md`,
-`ops/securite-comptes.md`). This file keeps only what is Twitch Retro's
+`code/`, and at its root `threads.md`, `linear.md`, `challenge.md`,
+`ops/account-security.md`). This file keeps only what is Twitch Retro's
 own, and wins where it says more; `CLAUDE.md` and the rest of `docs/` win
 over it. Memo written on 9/12/2026, in place of the copy of the socle's
 rules.
@@ -20,13 +20,19 @@ backups and scheduled jobs do not apply while that holds.
 
 ## What waits for Thibault
 
-- **Production**: every push to `main` deploys production on Vercel, so
-  a merge, a revert or a push to `main` waits for his written word in the
-  thread. A docs-only change deploys too.
+- **Production**: every push to `main` deploys production on Vercel, a
+  docs-only change too. A pull request, a revert included, is merged
+  without asking once the CI is green and two reviews are answered
+  (Thibault's standing go of 18/12/2026, for a merge without a migration:
+  the site has no database). The go covers the deploy alone: a legal text,
+  a spend, a public release or an announcement that the merge carries, and
+  a change to production made outside a merge, wait for his written word
+  in the thread.
 - **The repository is public**: everything written in it (code, docs,
   pull requests, commit messages, branch names) is published. No private
   detail, address, account or internal link goes in it.
-- Vercel settings, the domain and its DNS, and the Twitch
+- Vercel settings (in its dashboard; `vercel.json` follows the merge rule
+  above), the domain and its DNS, and the Twitch
   app's keys (`TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, set by him in
   the Vercel project): his gesture.
 - A public release or an announcement: his gesture (7IBO/marketing).
@@ -67,8 +73,13 @@ backups and scheduled jobs do not apply while that holds.
 
 - One job (`ci.yml`, 10 min), on a pull request once it is ready, then
   on each push to it: a draft runs nothing. A pull request that changes
-  only `.md` files skips the install and the build; the texts, ids and
-  script tests still run.
+  only `.md` files skips the install, the tests and the build; the credit,
+  texts and ids checks still run.
+- Rolling back: revert the commit on `main` by a pull request, merged like
+  any other, which deploys. Faster, and Thibault's gesture: in Vercel,
+  promote the previous production deployment (Deployments, the deployment,
+  Promote to Production); the revert still follows, or the next merge
+  brings the fault back.
 - No dependency bot: a pass once a month, and at once for an advisory.
 
 ## Design
@@ -79,14 +90,8 @@ backups and scheduled jobs do not apply while that holds.
 - Screenshots of a visible change: 390 and 1280 px, in French and
   English.
 
-## Gaps to the shared rules (9/12/2026)
+## Gaps to the shared rules (26/12/2026)
 
-- Production goes out at every push to `main`, not through a scheduled
-  Deploy Hook (`socle:rules`, ci-cd): the app is small and has no
-  database; so since the site opened on 27/11.
-- Rolling back: in Vercel, promote the previous production deployment
-  (Deployments, the deployment, Promote to Production), then revert the
-  commit on `main` by a pull request. Both are Thibault's gesture.
 - No performance or accessibility check runs here yet (Lighthouse, axe):
   the first thread that changes a page adds it, with the budgets of
   `socle:rules`, performance.

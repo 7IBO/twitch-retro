@@ -22,8 +22,11 @@ Everything in the repository is in English, but the French texts of
    `.githooks/commit-msg` and the CI (`scripts/commit-message.ts`).
 2. **No secret in the repository or in memory.** Write a key's name and where
    it lives, never its value.
-3. **Nothing irreversible without Thibault's word**: production deploys,
-   public release, deleting data, anything sent outside the project.
+3. **Nothing irreversible without Thibault's word**: a change to
+   production, but for a merge under his standing go (CI green, two
+   reviews answered, the deploy alone: `docs/regles.md`, « What waits for
+   Thibault »), a legal text, public release, deleting data, anything sent
+   outside the project.
 4. **Privacy is the product.** The export holds IPs, cities, devices, page
    views, an email and a phone number. They are never read, shown or sent
    (see "Privacy" below). A change that reads a new file or column says so in
@@ -35,10 +38,11 @@ Everything in the repository is in English, but the French texts of
    reopen it") and carries on, with no decision card and no question. A
    thread never stops on a choice it can undo: it takes the best option,
    checks it (code, probes, browser, a review agent) and delivers. Only the
-   irreversible waits for Thibault's written word: production (here, any
-   push to `main`, which deploys), deleting data in bulk, anything sent
-   outside the project, a spending, a publication, accounts and keys. That
-   wait is a Linear ticket with his label, one sentence and a date.
+   irreversible waits for Thibault's written word: production
+   (but for the standing go of rule 3), a legal text, deleting data in
+   bulk, anything sent outside the project, a spending, a publication,
+   accounts and keys. That wait is a Linear ticket with his label, one
+   sentence and a date.
 
 ## Stack and commands
 
@@ -188,8 +192,8 @@ without avatars, Twitch emotes or box art looked up by id.
 ## Deployment
 
 - Vercel project `twitch-retro` (team 7ibo), linked to this repository:
-  every push to `main` deploys production, previews are off (project
-  setting), functions in `cdg1`. Domain `twitchretro.7ibo.dev` (CNAME to
+  every push to `main` deploys production (when a merge may go: rule 3),
+  previews are off (project setting), functions in `cdg1`. Domain `twitchretro.7ibo.dev` (CNAME to
   Vercel).
 - `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` live in the Vercel project,
   set by Thibault.
@@ -197,5 +201,5 @@ without avatars, Twitch emotes or box art looked up by id.
   (`/confidentialite`) in `src/pages/Legal.svelte`: the publisher is
   Thibault's EI, like every app (rule of 24/11);
   public contact `hello@7ibo.dev` (`src/lib/site.ts`). A change in what is read or sent updates
-  the privacy policy in the same PR.
+  the privacy policy in the same PR, which then waits for his written word.
 - After each deploy, the site is checked at 390 and 1280 px.
