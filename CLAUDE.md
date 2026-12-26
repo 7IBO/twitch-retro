@@ -23,9 +23,10 @@ Everything in the repository is in English, but the French texts of
 2. **No secret in the repository or in memory.** Write a key's name and where
    it lives, never its value.
 3. **Nothing irreversible without Thibault's word**: a change to
-   production other than a reviewed merge (`docs/regles.md`, « What waits
-   for Thibault »), public release, deleting data, anything sent outside
-   the project.
+   production, but for a merge under his standing go (CI green, two
+   reviews answered, the deploy alone: `docs/regles.md`, « What waits for
+   Thibault »), a legal text, public release, deleting data, anything sent
+   outside the project.
 4. **Privacy is the product.** The export holds IPs, cities, devices, page
    views, an email and a phone number. They are never read, shown or sent
    (see "Privacy" below). A change that reads a new file or column says so in
@@ -37,11 +38,11 @@ Everything in the repository is in English, but the French texts of
    reopen it") and carries on, with no decision card and no question. A
    thread never stops on a choice it can undo: it takes the best option,
    checks it (code, probes, browser, a review agent) and delivers. Only the
-   irreversible waits for Thibault's written word: production (a
-   reviewed merge, which deploys, has his standing go, rule 3), deleting
-   data in bulk, anything sent outside the project, a spending, a
-   publication, accounts and keys. That wait is a Linear ticket with his
-   label, one sentence and a date.
+   irreversible waits for Thibault's written word: production
+   (but for the standing go of rule 3), a legal text, deleting data in
+   bulk, anything sent outside the project, a spending, a publication,
+   accounts and keys. That wait is a Linear ticket with his label, one
+   sentence and a date.
 
 ## Stack and commands
 
@@ -200,5 +201,5 @@ without avatars, Twitch emotes or box art looked up by id.
   (`/confidentialite`) in `src/pages/Legal.svelte`: the publisher is
   Thibault's EI, like every app (rule of 24/11);
   public contact `hello@7ibo.dev` (`src/lib/site.ts`). A change in what is read or sent updates
-  the privacy policy in the same PR.
+  the privacy policy in the same PR, which then waits for his written word.
 - After each deploy, the site is checked at 390 and 1280 px.
