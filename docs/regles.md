@@ -81,6 +81,9 @@ backups and scheduled jobs do not apply while that holds.
   Promote to Production); the revert still follows, or the next merge
   brings the fault back.
 - No dependency bot: a pass once a month, and at once for an advisory.
+  `.npmrc` makes npm wait seven days before it offers a new version (npm
+  11.10 or later, an older one ignores it); `npm ci` installs what the
+  lockfile holds, whatever its age.
 
 ## Design
 
