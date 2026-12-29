@@ -43,4 +43,15 @@ describe('pages with an address', () => {
     expect(locs.length).toBe(ids.length * LANGS.length);
     expect(new Set(locs).size).toBe(locs.length);
   });
+
+  // A robot named in a group of its own ignores the `*` group.
+  test('robots.txt keeps the API closed to the robots it names and welcomes', async () => {
+    const txt = await Bun.file('public/robots.txt').text();
+    const rules = (group: string) => group.split('\n').filter((l) => l.startsWith('Disallow:'));
+    const groupOf = (agent: string) => txt.split('\n\n').find((g) => g.split('\n').includes(`User-agent: ${agent}`))!;
+    expect(rules(groupOf('*'))).toEqual(['Disallow: /api/']);
+    expect(rules(groupOf('ClaudeBot'))).toEqual(rules(groupOf('*')));
+    expect(rules(groupOf('AhrefsBot'))).toEqual(['Disallow: /']);
+    expect(txt).toContain('Sitemap: https://twitchretro.7ibo.dev/sitemap.xml');
+  });
 });

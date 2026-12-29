@@ -3,8 +3,9 @@
 What Twitch Retro says about itself. **This file is the reference** (shared
 rule of 21/11): 7IBO/marketing proposes its changes to this file in a PR. A
 promise written here is checked in the code before it goes into any text.
-Nothing beyond what follows is decided yet: positioning, audience and
-launch are settled with Thibault before the public release.
+The site has been online at https://twitchretro.7ibo.dev since 27/11/2026,
+without an announcement. Nothing beyond what follows is decided yet:
+positioning, audience and channels are settled with Thibault.
 
 ## What the app is
 
@@ -42,4 +43,4 @@ launch are settled with Thibault before the public release.
 
 ## To decide
 
-- Name and domain, target audience, channels and launch date.
+- Target audience and channels.
