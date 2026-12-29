@@ -13,7 +13,7 @@ is written. The shared rules are `socle:seo` (7IBO/socle `code/seo.md`).
 | noindex | `public/404.html` only; the retrospective itself lives behind the hash of the home page and is never a separate address |
 | Structured data | `WebApplication` on the two home pages (`src/lib/head.ts`) |
 | Sitemap | written at build from `PAGES` (`dist/sitemap.xml`), with alternates |
-| robots.txt | `public/robots.txt` |
+| robots.txt | `public/robots.txt`: the `*` group, then the shared groups of `code/seo.md` (AI training robots welcome, SEO tools and scrapers refused). A `Disallow` added to `*` is copied into the training group |
 | Share card (1200 × 630) | `public/og.png`, the same for every page |
 | Clean addresses | `vercel.json`: `cleanUrls` serves `/en/privacy` from `en/privacy.html`, `trailingSlash: false` sends `/en/` to `/en` with a 308 |
 | Old addresses | `#/legal`, `#/privacy` and their French paths are hashes, which never reach the server: `src/main.ts` replaces them with the new addresses |
@@ -48,3 +48,6 @@ One line per change of an SEO variable: date, variable, before, after.
   les années · Twitch Retro ». Several variables in one release, against
   the shared rule: the site had no impression yet (`site:` empty on
   10/12), so there is nothing to attribute a change to.
+- 29/12/2026: robots.txt, one `*` group → the shared groups added: AI
+  training robots welcome with a 10 s delay, SEO tools, Chinese engines
+  and scrapers refused.
