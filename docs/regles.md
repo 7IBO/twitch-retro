@@ -32,10 +32,10 @@ backups and scheduled jobs do not apply while that holds.
   30/12): a legal text, an email to the users, or rows added to a database
   that change nothing stored and can be taken out, once two independent
   reviews are answered; he is told right after. Only the legal texts exist
-  here today (legal notice and privacy policy), within the limits of
-  `socle:rules`, privacy: a clause about money stays his, and a text that
-  takes a right away or adds a purpose is not in force at the merge, the
-  users being told first. What still waits for his word is the list of
+  here today (legal notice and privacy policy). They leave within the
+  limits of `socle:rules`, privacy: a clause about money stays his, and a
+  text that takes a right away, adds a purpose or changes accepted terms
+  is not in force at the merge, the users being told first. What still waits for his word is the list of
   `CLAUDE.md`, rule 3.
 - **The repository is public**: everything written in it (code, docs,
   pull requests, commit messages, branch names) is published. No private
