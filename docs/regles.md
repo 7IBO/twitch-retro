@@ -24,17 +24,19 @@ backups and scheduled jobs do not apply while that holds.
   docs-only change too. A pull request, a revert included, is merged
   without asking once the CI is green and two reviews are answered
   (Thibault's standing go of 18/12/2026, for a merge without a migration:
-  the site has no database). The go covers the deploy and a legal text the
-  merge carries (next point): a spend, a public release or an announcement
-  that it carries, and a change to production made outside a merge, wait
-  for his written word in the thread.
+  the site has no database). The go covers the deploy and the gestures of
+  the next point: a spend, a public release or an announcement that the
+  merge carries, and any other change to production made outside a merge,
+  wait for his written word in the thread.
 - **What leaves without him** (his rule of 29/12/2026, applied here on
   30/12): a legal text, an email to the users, or rows added to a database
   that change nothing stored and can be taken out, once two independent
   reviews are answered; he is told right after. Only the legal texts exist
-  here today (legal notice and privacy policy). A spend, a definitive
-  deletion, a key, a publication and any write that changes or erases
-  stored data still wait for his word.
+  here today (legal notice and privacy policy), within the limits of
+  `socle:rules`, privacy: a clause about money stays his, and a text that
+  takes a right away or adds a purpose is not in force at the merge, the
+  users being told first. What still waits for his word is the list of
+  `CLAUDE.md`, rule 3.
 - **The repository is public**: everything written in it (code, docs,
   pull requests, commit messages, branch names) is published. No private
   detail, address, account or internal link goes in it.

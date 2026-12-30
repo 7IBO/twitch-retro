@@ -43,11 +43,11 @@ Everything in the repository is in English, but the French texts of
    thread never stops on a choice it can undo: it takes the best option,
    checks it (code, probes, browser, a review agent) and delivers. Only the
    irreversible waits for Thibault's written word: production
-   (but for the standing go of rule 3), deleting data for good or in bulk,
-   a write that changes or erases stored data, anything sent outside the
-   project (but for an email to the users, rule 3), a spending, a
-   publication, accounts and keys. That wait is a Linear ticket with his
-   label, one sentence and a date.
+   (but for the standing go and the three gestures of rule 3), deleting
+   data for good or in bulk, a write that changes or erases stored data,
+   anything else sent outside the project, a spending, a publication,
+   accounts and keys. That wait is a Linear ticket with his label, one
+   sentence and a date.
 
 ## Stack and commands
 
@@ -206,6 +206,6 @@ without avatars, Twitch emotes or box art looked up by id.
   (`/confidentialite`) in `src/pages/Legal.svelte`: the publisher is
   Thibault's EI, like every app (rule of 24/11);
   public contact `hello@7ibo.dev` (`src/lib/site.ts`). A change in what is read or sent updates
-  the privacy policy in the same PR, which merges without his word once two
-  reviews are answered; he is told right after (rule 3).
+  the privacy policy in the same PR. The policy's text does not make that
+  PR wait for his word: it merges under rule 3, and he is told right after.
 - After each deploy, the site is checked at 390 and 1280 px.
